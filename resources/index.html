@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Vida Sim</title>
+        <link rel="stylesheet" href="./styles/base.css">
+    </head>
+    <body>
+        <h1>Vida Sim</h1>
+        <div id="game-container">
+            <div id="main-container">
+                <p><strong>Nome:</strong> <span id="nome"></span></p>
+                <p><strong>Idade:</strong> <span id="idade"></span> anos</p>
+                <div id="log"></div>
+            </div>
+
+            <div id="status">
+                <div class="status-item">
+                    <label>Dinheiro:</label>
+                    <p>R$ <span id="dinheiro"></span></p>
+                </div>
+
+                <div class="status-item">
+                    <label>Saúde:</label>
+                    <div class="progress-bar">
+                        <div class="progress" id="progress-bar-saude">
+                            <p><span id="saude"></span>%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="status-item">
+                    <label>Felicidade:</label>
+                    <div class="progress-bar">
+                        <div class="progress" id="progress-bar-felicidade">
+                            <p><span id="felicidade"></span>%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="status-item">
+                    <label>Estresse:</label>
+                    <div class="progress-bar">
+                        <div class="progress" id="progress-bar-estresse">
+                            <p><span id="estresse"></span>%</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="actions">
+                <button>Avançar 1 ano</button>
+
+                <div id="decisao-container" style="display: none;">
+                    <p id="texto-decisao"></p>
+                    <div id="botoes-decisao"></div>
+                </div>
+            </div>
+        </div>
+        <script src="./js/neutralino.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+        <script src="./js/app.js" type="module"></script>
+    </body>
+</html>

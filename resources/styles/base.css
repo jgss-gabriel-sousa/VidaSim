@@ -1,0 +1,79 @@
+body {
+    font-family: sans-serif;
+    background: #f0f0f0;
+    padding: 20px;
+    text-align: center;
+}
+
+#game-container {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    max-width: max-content;
+    margin: auto;
+    box-shadow: 0 0 10px #ccc;
+    display: flex;
+}
+#game-container > div {
+    margin: 10px;
+    min-width: 20vw;
+}
+
+button {
+    margin: 10px;
+    padding: 10px 20px;
+    font-size: 16px;
+}
+
+#log {
+    margin-top: 30px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    height: 30vh;
+    overflow: overlay;
+    border: 1px solid #333;
+    align-items: center;
+}
+#log p {
+    margin: 5px;
+    font-size: 14px;
+}
+
+#actions {
+    width: 20vw;
+}
+
+.status-item {
+    margin: 10px 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.status-item > :nth-child(1) {
+    margin-right: 5px;
+}
+
+.status-item > :nth-child(2) {
+    width: 100px;
+}
+
+.progress-bar {
+    height: 20px;
+    background-color: #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress {
+    height: 100%;
+    background-color: #4caf50;
+    transition: width 0.3s ease;
+}
+
+.progress > p {
+    margin: 0;
+    line-height: 1.35;
+    padding: 0 10px;
+}
