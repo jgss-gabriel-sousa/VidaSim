@@ -14,3 +14,7 @@ export function setFlag(flagName, value = true) {
 export function hasFlag(flagName) {
     return game.personagem.flags?.[flagName] === true;
 }
+
+export function removeFlag(flagName) {
+    game.personagem.flags?.[flagName] && delete game.personagem.flags[flagName];
+}
