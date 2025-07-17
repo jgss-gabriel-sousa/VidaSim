@@ -1,5 +1,6 @@
 import { game } from "./data/gameData.js";
 import { checkEvents } from "./events.js";
+import { hasFlag, removeFlag } from "./funcs.js";
 import { updateUI } from "./ui.js";
 
 function avancarAno() {
@@ -8,6 +9,10 @@ function avancarAno() {
 
     //game.personagem.saude -= Math.floor(Math.random() * 10);
     //game.personagem.estresse += Math.floor(Math.random() * 5);
+
+    if(hasFlag("empregoNovo")) {
+        removeFlag("empregoNovo");
+    }
 
     updateUI();
     checkEvents();

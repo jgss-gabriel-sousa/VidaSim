@@ -6,9 +6,10 @@ export const eventsData = {
         title: "Proposta de Emprego",
         message: "Você recebeu uma oferta para trabalhar como entregador.",
         rareness: 0,
-        condition: () => game.personagem.idade >= 18,
+        condition: () => game.personagem.idade >= 18 && !hasFlag("empregoNovo"),
         onTrigger: () => {
             game.personagem.dinheiro += 300;
+            setFlag("empregoNovo");
         },
         modifier: "trabalhando"
     },
@@ -27,7 +28,7 @@ export const eventsData = {
         title: "Ingresso na Universidade",
         message: "Você terminou o ensino médio. O que deseja fazer?",
         rareness: 5,
-        condition: () => game.personagem.idade >= 18,
+        condition: () => game.personagem.idade >= 18 && !hasFlag("trabalhando"),
         onTrigger: () => {
         Swal.fire({
             title: "Ingresso na Universidade",
