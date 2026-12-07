@@ -126,13 +126,13 @@ Este documento organiza o desenvolvimento do **VidaSim** em etapas incrementais,
 **Objetivo:** Garantir qualidade, rejogabilidade e empacotamento para distribuição.
 
 ### Tasks
-- [ ] **5.1 Sistema de Conquistas e Estatísticas Globais**
+- [x] **5.1 Sistema de Conquistas e Estatísticas Globais**
   - Criar conquistas desbloqueáveis (ex.: *Milionário*, *Centenário*, *Formado*, *Família Grande*, *Vida Zen*) persistidas entre partidas.
-- [ ] **5.2 Balanceamento da Simulação**
+- [x] **5.2 Balanceamento da Simulação**
   - Testar múltiplas rotas de jogo (foco em estudos, foco em trabalho cedo, vida arriscada, foco em saúde) para evitar estratégias quebradas ou progressão travada.
-- [ ] **5.3 Testes Automatizados da Lógica de Simulação**
+- [x] **5.3 Testes Automatizados da Lógica de Simulação**
   - Adicionar suíte leve de testes (ex.: Node built-in `node:test`) cobrindo `clamp`, flags, cálculo de envelhecimento, sorteio de eventos e serialização de save/load.
-- [ ] **5.4 Empacotamento e Release**
+- [x] **5.4 Empacotamento e Release**
   - Configurar `neu build` para gerar executáveis (Windows, Linux e macOS), verificar ícone do app (`appIcon.png`), desabilitar `enableInspector` em produção e publicar v1.0.
 
 **Critério de conclusão:** Build final empacotado, testado e pronto para distribuição.
