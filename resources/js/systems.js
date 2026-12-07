@@ -344,8 +344,10 @@ export function calcularCustoDeVidaAnual() {
     const p = game.personagem;
     if (p.idade < 18) return 0;
 
-    const alimentacaoEContas = 7200;
-    const aluguel = possuiMoradiaPropria() ? 0 : 8400;
+    // Estudantes jovens (18–22) recebem apoio familiar na moradia caso não tenham imóvel próprio
+    const apoioFamiliarMoradia = p.idade <= 22 && Boolean(p.educacaoAtual);
+    const alimentacaoEContas = apoioFamiliarMoradia ? 3600 : 7200;
+    const aluguel = possuiMoradiaPropria() || apoioFamiliarMoradia ? 0 : 8400;
     let manutencaoBens = 0;
 
     for (const id of p.bens) {

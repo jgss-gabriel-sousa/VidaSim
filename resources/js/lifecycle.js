@@ -109,9 +109,15 @@ export function verificarMorte() {
 }
 
 export function calcularArquetipo(personagem) {
+    const patrimonio =
+        (personagem.dinheiro ?? 0) +
+        (personagem.investimentos?.rendaFixa ?? 0) +
+        (personagem.investimentos?.acoes ?? 0);
+
     if (personagem.idade >= 100) return "Lenda Centenária";
-    if (personagem.dinheiro >= 100000) return "Magnata";
-    if (personagem.educacaoFormal >= 2 && personagem.inteligencia >= 75) return "Mente Brilhante";
+    if (patrimonio >= 1000000) return "Magnata Milionário";
+    if (patrimonio >= 150000) return "Próspero";
+    if (personagem.educacaoFormal >= 3 && personagem.inteligencia >= 75) return "Mente Brilhante";
     if (personagem.felicidade >= 80 && personagem.idade >= 60) return "Alma Plena";
     if (personagem.fama >= 70) return "Celebridade";
     if (personagem.idade < 30) return "Estrela Breve";
