@@ -1,10 +1,12 @@
-import { game } from "./gameData.js";
+import { modificarAtributo } from "../funcs.js";
 
 export const modifiersData = {
     trabalhando: {
+        name: "Trabalhando",
+        description: "Gera renda recorrente a cada ano.",
         duration: 5,
         effect: () => {
-            game.personagem.dinheiro += 50;
+            modificarAtributo("dinheiro", 50);
         }
     }
 };
