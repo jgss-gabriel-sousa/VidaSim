@@ -4,6 +4,7 @@ import { pauseGame, playGame } from "./gameTime.js";
 import { modifiersUI, updateUI } from "./ui.js";
 import { eventsData } from "./data/eventsData.js";
 import { modifiersData } from "./data/modifiersData.js";
+import { showEventModal } from "./modal.js";
 
 export function checkEvents() {
     newEvents();
@@ -11,22 +12,19 @@ export function checkEvents() {
     updateModifiers();
 }
 
-let filaDeEventos = [];
+const filaDeEventos = [];
 let eventoEmExecucao = false;
 
 function newEvents() {
-    for (const e in eventsData) {
-        const evt = eventsData[e];
-        
-        console.log("Verificando evento:", e, evt);
-        console.log("Condição:", !evt.condition || evt.condition());
-        console.log("Modifier bloqueando?", evt.modifier && game.modifiers[evt.modifier]);
+    for (const key in eventsData) {
+        const evt = eventsData[key];
+        const rareness = typeof evt.rareness === "number" ? evt.rareness : 0;
 
-        if (rand(0, evt.rareness) === 0) {
+        if (rand(0, rareness) === 0) {
             if (evt.modifier && game.modifiers[evt.modifier]) continue;
             if (evt.condition && !evt.condition()) continue;
 
-            filaDeEventos.push({ key: e, evento: evt });
+            filaDeEventos.push({ key, evento: evt });
         }
     }
 
@@ -35,7 +33,7 @@ function newEvents() {
     }
 }
 
-function exibirProximoEvento() {
+async function exibirProximoEvento() {
     if (filaDeEventos.length === 0) {
         eventoEmExecucao = false;
         playGame();
@@ -44,45 +42,58 @@ function exibirProximoEvento() {
     }
 
     eventoEmExecucao = true;
-
-    const { key, evento } = filaDeEventos.shift();
-
-    evento.onTrigger?.();
     pauseGame();
 
-    Swal.fire({
-        title: evento.title,
-        html: evento.message,
-        imageUrl: `./img/events/${key}.webp`,
-        imageHeight: 250,
-        allowOutsideClick: false
-    }).then(() => {
-        if (evento.modifier) {
-            game.modifiers[evento.modifier] = modifiersData[evento.modifier].duration;
-        }
+    const { evento } = filaDeEventos.shift();
+    const temEscolhas = Array.isArray(evento.choices) && evento.choices.length > 0;
 
-        updateUI();
-        exibirProximoEvento();
+    if (!temEscolhas) {
+        evento.onTrigger?.();
+    }
+
+    const escolhaSelecionada = await showEventModal({
+        title: evento.title,
+        message: evento.message,
+        imageUrl: evento.imageUrl ?? null,
+        choices: temEscolhas ? evento.choices : null
     });
+
+    if (temEscolhas && escolhaSelecionada?.effect) {
+        escolhaSelecionada.effect();
+    }
+
+    if (evento.modifier && modifiersData[evento.modifier]) {
+        game.modifiers[evento.modifier] = modifiersData[evento.modifier].duration;
+    }
+
+    updateUI();
+    modifiersUI();
+    exibirProximoEvento();
 }
 
-
 function runEvents() {
-    for (const e in game.activeEvents) {
-        const evt = game.activeEvents[e];
+    for (const key in game.activeEvents) {
+        const evt = game.activeEvents[key];
         evt.update?.();
     }
 }
 
 function updateModifiers() {
-    for (const m in game.modifiers) {
-        game.modifiers[m]--;
-        modifiersData[m].effect();
+    for (const key in game.modifiers) {
+        const mod = modifiersData[key];
+        if (!mod) {
+            delete game.modifiers[key];
+            continue;
+        }
 
-        if (game.modifiers[m] <= 0) {
-            delete game.modifiers[m];
+        game.modifiers[key]--;
+        mod.effect?.();
+
+        if (game.modifiers[key] <= 0) {
+            delete game.modifiers[key];
         }
     }
 
+    updateUI();
     modifiersUI();
 }

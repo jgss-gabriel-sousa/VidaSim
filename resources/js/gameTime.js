@@ -1,9 +1,7 @@
 export function pauseGame() {
-    console.log("Jogo pausado.");
-    // Aqui você pode travar UI ou timers
+    // Será expandido na Etapa 1.6 para travar controles da UI durante eventos
 }
 
 export function playGame() {
-    console.log("Jogo retomado.");
-    // Aqui você pode destravar UI ou timers
+    // Será expandido na Etapa 1.6 para destravar controles da UI
 }

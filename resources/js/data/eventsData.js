@@ -1,5 +1,5 @@
 import { game } from "./gameData.js";
-import { setFlag, hasFlag } from "../funcs.js";
+import { setFlag, hasFlag, modificarAtributo, definirAtributo } from "../funcs.js";
 
 export const eventsData = {
     empregoNovo: {
@@ -8,7 +8,7 @@ export const eventsData = {
         rareness: 0,
         condition: () => game.personagem.idade >= 18 && !hasFlag("empregoNovo"),
         onTrigger: () => {
-            game.personagem.dinheiro += 300;
+            modificarAtributo("dinheiro", 300);
             setFlag("empregoNovo");
         },
         modifier: "trabalhando"
@@ -20,7 +20,7 @@ export const eventsData = {
         rareness: 20,
         condition: () => hasFlag("apostouNaLoteria"),
         onTrigger: () => {
-            game.personagem.dinheiro += 1000;
+            modificarAtributo("dinheiro", 1000);
         }
     },
 
@@ -28,59 +28,41 @@ export const eventsData = {
         title: "Ingresso na Universidade",
         message: "Você terminou o ensino médio. O que deseja fazer?",
         rareness: 5,
-        condition: () => game.personagem.idade >= 18 && !hasFlag("trabalhando"),
-        onTrigger: () => {
-        Swal.fire({
-            title: "Ingresso na Universidade",
-            html: "Você terminou o ensino médio. O que deseja fazer?",
-            showCancelButton: false,
-            showConfirmButton: false,
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            buttonsStyling: false,
-            customClass: {
-                popup: 'swal-wide'
+        condition: () =>
+            game.personagem.idade >= 18 &&
+            !game.modifiers.trabalhando &&
+            !hasFlag("decidiuPosEnsinoMedio"),
+        choices: [
+            {
+                label: "Fazer faculdade",
+                logText: "Decidiu cursar faculdade.",
+                effect: () => {
+                    definirAtributo("educacaoFormal", 2);
+                    modificarAtributo("inteligencia", 10);
+                    modificarAtributo("dinheiro", -1000);
+                    setFlag("decidiuPosEnsinoMedio");
+                }
             },
-            didOpen: () => {
-                const swalContent = Swal.getHtmlContainer();
-
-                const op1 = document.createElement("button");
-                op1.textContent = "Fazer faculdade";
-                op1.className = "swal2-confirm swal2-styled";
-                op1.onclick = () => {
-                    game.educacaoFormal = 2;
-                    game.personagem.inteligencia += 10;
-                    game.personagem.dinheiro -= 1000;
-                    Swal.close();
-                };
-
-                const op2 = document.createElement("button");
-                op2.textContent = "Começar a trabalhar";
-                op2.className = "swal2-confirm swal2-styled";
-                op2.onclick = () => {
-                    game.educacaoFormal = 1;
-                    game.personagem.dinheiro += 300;
-                    game.personagem.felicidade += 5;
-                    Swal.close();
-                };
-
-                const op3 = document.createElement("button");
-                op3.textContent = "Viajar pelo mundo";
-                op3.className = "swal2-confirm swal2-styled";
-                op3.onclick = () => {
-                    game.personagem.felicidade += 15;
-                    game.personagem.dinheiro -= 500;
-                    game.personagem.saude -= 5;
-                    Swal.close();
-                };
-
-                swalContent.appendChild(op1);
-                swalContent.appendChild(document.createElement("br"));
-                swalContent.appendChild(op2);
-                swalContent.appendChild(document.createElement("br"));
-                swalContent.appendChild(op3);
+            {
+                label: "Começar a trabalhar",
+                logText: "Decidiu entrar direto no mercado de trabalho.",
+                effect: () => {
+                    definirAtributo("educacaoFormal", 1);
+                    modificarAtributo("dinheiro", 300);
+                    modificarAtributo("felicidade", 5);
+                    setFlag("decidiuPosEnsinoMedio");
+                }
+            },
+            {
+                label: "Viajar pelo mundo",
+                logText: "Decidiu viajar pelo mundo após o ensino médio.",
+                effect: () => {
+                    modificarAtributo("felicidade", 15);
+                    modificarAtributo("dinheiro", -500);
+                    modificarAtributo("saude", -5);
+                    setFlag("decidiuPosEnsinoMedio");
+                }
             }
-        });
-        }
-    },
+        ]
+    }
 };
