@@ -4,29 +4,28 @@ import { CURSOS_SUPERIORES } from "./data/educationData.js";
 import { careersData, NIVEIS_CARREIRA } from "./data/careersData.js";
 import { BENS_DISPONIVEIS, INVESTIMENTOS_CONFIG } from "./data/assetsData.js";
 import { definirAtributo, modificarAtributo, rand, setFlag } from "./funcs.js";
+import {
+    atualizarConfortoAtual,
+    consumirEnergia,
+    PADROES_DE_VIDA,
+    sincronizarModificadoresNecessidades,
+    temEnergia
+} from "./needs.js";
 
-// --- 2.1 Pontos de Ação Anuais ---
-export function recarregarAcoesAnuais() {
-    game.personagem.acoesRestantes = game.personagem.maxAcoesAno ?? 3;
-}
+export const CUSTO_ENERGIA_PROMOCAO = 20;
 
-export function consumirAcao() {
-    if (game.personagem.acoesRestantes <= 0) return false;
-    game.personagem.acoesRestantes--;
-    return true;
-}
-
-// --- 2.2 Atividades ---
+// --- Atividades (consumindo Energia) ---
 export function executarAtividade(activityId) {
     const p = game.personagem;
-    if (p.acoesRestantes <= 0) {
-        return { ok: false, motivo: "Sem ações restantes neste ano. Avance para o próximo ano." };
-    }
-
     const atividade = activitiesData.find((a) => a.id === activityId);
     if (!atividade) return { ok: false, motivo: "Atividade não encontrada." };
     if (!atividade.disponivel()) {
         return { ok: false, motivo: "Atividade indisponível no momento." };
+    }
+
+    const custoEnergia = atividade.custoEnergia ?? 15;
+    if (custoEnergia > 0 && !temEnergia(custoEnergia)) {
+        return { ok: false, motivo: `Energia insuficiente (requer ${custoEnergia}% de energia).` };
     }
 
     const custo = atividade.custo();
@@ -38,9 +37,10 @@ export function executarAtividade(activityId) {
         modificarAtributo("dinheiro", -custo);
     }
 
-    consumirAcao();
+    consumirEnergia(custoEnergia);
     const resultado = atividade.executar();
-    return { ok: true, log: resultado };
+    const extraLogs = sincronizarModificadoresNecessidades();
+    return { ok: true, log: resultado, extraLogs };
 }
 
 // --- 2.3 Educação Formal ---
@@ -231,11 +231,11 @@ export function pedirPromocao() {
     if (p.carreira.nivelIndex >= NIVEIS_CARREIRA.length - 1) {
         return { ok: false, motivo: "Você já atingiu o cargo máximo nesta carreira." };
     }
-    if (p.acoesRestantes <= 0) {
-        return { ok: false, motivo: "Sem ações restantes neste ano." };
+    if (!temEnergia(CUSTO_ENERGIA_PROMOCAO)) {
+        return { ok: false, motivo: `Energia insuficiente (requer ${CUSTO_ENERGIA_PROMOCAO}% de energia).` };
     }
 
-    consumirAcao();
+    consumirEnergia(CUSTO_ENERGIA_PROMOCAO);
     const chanceBase = 20 + p.carreira.anosNoCargo * 12 + Math.floor((p.inteligencia + p.carisma) / 6);
     const chance = Math.min(85, chanceBase);
 
@@ -346,7 +346,9 @@ export function calcularCustoDeVidaAnual() {
 
     // Estudantes jovens (18–22) recebem apoio familiar na moradia caso não tenham imóvel próprio
     const apoioFamiliarMoradia = p.idade <= 22 && Boolean(p.educacaoAtual);
-    const alimentacaoEContas = apoioFamiliarMoradia ? 3600 : 7200;
+    const padrao = PADROES_DE_VIDA[p.padraoVida] ?? PADROES_DE_VIDA.simples;
+    const basePadrao = padrao.custoAnualBase;
+    const alimentacaoEContas = apoioFamiliarMoradia ? Math.round(basePadrao * 0.5) : basePadrao;
     const aluguel = possuiMoradiaPropria() || apoioFamiliarMoradia ? 0 : 8400;
     let manutencaoBens = 0;
 
@@ -369,6 +371,7 @@ export function comprarBem(bemId) {
 
     modificarAtributo("dinheiro", -bem.preco);
     p.bens.push(bemId);
+    atualizarConfortoAtual();
     modificarAtributo("felicidade", 8);
 
     return {
@@ -388,6 +391,7 @@ export function venderBem(bemId) {
     const bem = BENS_DISPONIVEIS.find((b) => b.id === bemId);
     const valorVenda = Math.floor((bem?.preco ?? 0) * 0.7);
     p.bens.splice(idx, 1);
+    atualizarConfortoAtual();
     modificarAtributo("dinheiro", valorVenda);
 
     return {

@@ -60,40 +60,52 @@ export const ACOES_RELACIONAMENTO = [
         id: "conversar",
         nome: "Conversar",
         custo: 0,
+        custoEnergia: 10,
         afinidadeMin: 5,
         afinidadeMax: 10,
         felicidade: 4,
         estresse: -3,
-        carisma: 1
+        carisma: 1,
+        social: 14,
+        diversao: 4
     },
     {
         id: "tempoJunto",
         nome: "Passar Tempo",
         custo: 40,
+        custoEnergia: 20,
         afinidadeMin: 9,
         afinidadeMax: 16,
         felicidade: 8,
         estresse: -6,
-        carisma: 1
+        carisma: 1,
+        social: 20,
+        diversao: 14
     },
     {
         id: "presente",
         nome: "Dar Presente",
         custo: 150,
+        custoEnergia: 10,
         afinidadeMin: 14,
         afinidadeMax: 22,
         felicidade: 6,
         estresse: -2,
-        carisma: 2
+        carisma: 2,
+        social: 12,
+        diversao: 4
     },
     {
         id: "discutir",
         nome: "Discutir",
         custo: 0,
+        custoEnergia: 15,
         afinidadeMin: -22,
         afinidadeMax: -12,
         felicidade: -6,
         estresse: 8,
-        carisma: 0
+        carisma: 0,
+        social: -6,
+        diversao: -6
     }
 ];

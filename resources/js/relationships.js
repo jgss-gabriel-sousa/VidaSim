@@ -7,9 +7,16 @@ import {
     PAPEIS_RELACIONAMENTO
 } from "./data/relationshipsData.js";
 import { clamp, definirAtributo, modificarAtributo, rand, setFlag } from "./funcs.js";
-import { consumirAcao } from "./systems.js";
+import { consumirEnergia, sincronizarModificadoresNecessidades, temEnergia } from "./needs.js";
 
 export { gerarFamiliaInicial };
+
+export const CUSTOS_ENERGIA_SOCIAL = {
+    conhecerAmigo: 15,
+    conhecerParceiro: 20,
+    casar: 25,
+    terFilho: 30
+};
 
 export function obterParceiroAtual() {
     return (game.personagem.relacionamentos ?? []).find(
@@ -32,9 +39,11 @@ export function sincronizarRelacionamentoPais() {
 export function conhecerAmigo() {
     const p = game.personagem;
     if (p.idade < 5) return { ok: false, motivo: "Disponível a partir dos 5 anos." };
-    if (p.acoesRestantes <= 0) return { ok: false, motivo: "Sem ações restantes neste ano." };
+    if (!temEnergia(CUSTOS_ENERGIA_SOCIAL.conhecerAmigo)) {
+        return { ok: false, motivo: "Energia insuficiente." };
+    }
 
-    consumirAcao();
+    consumirEnergia(CUSTOS_ENERGIA_SOCIAL.conhecerAmigo);
     const generos = ["masculino", "feminino", "neutro"];
     const genero = generos[rand(0, generos.length - 1)];
     const novoAmigo = {
@@ -49,13 +58,17 @@ export function conhecerAmigo() {
     p.relacionamentos.push(novoAmigo);
     modificarAtributo("felicidade", 5);
     modificarAtributo("carisma", 1);
+    modificarAtributo("social", 16);
+    modificarAtributo("diversao", 6);
+    const extraLogs = sincronizarModificadoresNecessidades();
 
     return {
         ok: true,
         log: {
             texto: `Você fez uma nova amizade com ${novoAmigo.nome}!`,
             tipo: "positivo"
-        }
+        },
+        extraLogs
     };
 }
 
@@ -63,9 +76,11 @@ export function conhecerParceiro() {
     const p = game.personagem;
     if (p.idade < 15) return { ok: false, motivo: "Disponível a partir dos 15 anos." };
     if (obterParceiroAtual()) return { ok: false, motivo: "Você já está em um relacionamento amoroso." };
-    if (p.acoesRestantes <= 0) return { ok: false, motivo: "Sem ações restantes neste ano." };
+    if (!temEnergia(CUSTOS_ENERGIA_SOCIAL.conhecerParceiro)) {
+        return { ok: false, motivo: "Energia insuficiente." };
+    }
 
-    consumirAcao();
+    consumirEnergia(CUSTOS_ENERGIA_SOCIAL.conhecerParceiro);
     const chance = Math.min(90, 35 + Math.floor((p.carisma + p.aparencia) / 3));
 
     if (rand(1, 100) <= chance) {
@@ -81,16 +96,21 @@ export function conhecerParceiro() {
         };
         p.relacionamentos.push(parceiro);
         modificarAtributo("felicidade", 12);
+        modificarAtributo("social", 18);
+        modificarAtributo("diversao", 10);
+        const extraLogs = sincronizarModificadoresNecessidades();
         return {
             ok: true,
             log: {
                 texto: `Você começou a namorar ${parceiro.nome}!`,
                 tipo: "marco"
-            }
+            },
+            extraLogs
         };
     }
 
     modificarAtributo("felicidade", -3);
+    modificarAtributo("social", 6);
     return {
         ok: true,
         log: {
@@ -108,20 +128,26 @@ export function casarComParceiro() {
     }
     if (p.idade < 18) return { ok: false, motivo: "Casamento disponível a partir dos 18 anos." };
     if (parceiro.afinidade < 75) return { ok: false, motivo: "Requer afinidade >= 75 com seu parceiro." };
-    if (p.acoesRestantes <= 0) return { ok: false, motivo: "Sem ações restantes neste ano." };
+    if (!temEnergia(CUSTOS_ENERGIA_SOCIAL.casar)) {
+        return { ok: false, motivo: "Energia insuficiente." };
+    }
 
-    consumirAcao();
+    consumirEnergia(CUSTOS_ENERGIA_SOCIAL.casar);
     parceiro.papel = "conjuge";
     parceiro.afinidade = clamp(parceiro.afinidade + 12, 0, 100);
     setFlag("casado", true);
     modificarAtributo("felicidade", 18);
+    modificarAtributo("social", 25);
+    modificarAtributo("diversao", 15);
+    const extraLogs = sincronizarModificadoresNecessidades();
 
     return {
         ok: true,
         log: {
             texto: `Você se casou com ${parceiro.nome}! Um grande marco na sua vida.`,
             tipo: "marco"
-        }
+        },
+        extraLogs
     };
 }
 
@@ -130,9 +156,11 @@ export function terFilho() {
     const parceiro = obterParceiroAtual();
     if (!parceiro) return { ok: false, motivo: "Requer estar em um relacionamento amoroso." };
     if (p.idade < 18 || p.idade > 55) return { ok: false, motivo: "Disponível entre 18 e 55 anos." };
-    if (p.acoesRestantes <= 0) return { ok: false, motivo: "Sem ações restantes neste ano." };
+    if (!temEnergia(CUSTOS_ENERGIA_SOCIAL.terFilho)) {
+        return { ok: false, motivo: "Energia insuficiente." };
+    }
 
-    consumirAcao();
+    consumirEnergia(CUSTOS_ENERGIA_SOCIAL.terFilho);
     const sobrenome = extrairSobrenome(p.nome);
     const genero = rand(0, 1) === 0 ? "masculino" : "feminino";
     const filho = {
@@ -147,26 +175,32 @@ export function terFilho() {
     p.relacionamentos.push(filho);
     setFlag("temFilhos", true);
     modificarAtributo("felicidade", 18);
+    modificarAtributo("social", 20);
     modificarAtributo("estresse", 8);
+    const extraLogs = sincronizarModificadoresNecessidades();
 
     return {
         ok: true,
         log: {
             texto: `Nasceu seu filho(a), ${filho.nome}!`,
             tipo: "marco"
-        }
+        },
+        extraLogs
     };
 }
 
 export function interagirRelacionamento(npcId, acaoId) {
     const p = game.personagem;
-    if (p.acoesRestantes <= 0) return { ok: false, motivo: "Sem ações restantes neste ano." };
-
     const npc = p.relacionamentos.find((r) => r.id === npcId && r.vivo);
     if (!npc) return { ok: false, motivo: "Relacionamento não encontrado." };
 
     const acao = ACOES_RELACIONAMENTO.find((a) => a.id === acaoId);
     if (!acao) return { ok: false, motivo: "Ação inválida." };
+
+    const custoEnergia = acao.custoEnergia ?? 10;
+    if (!temEnergia(custoEnergia)) {
+        return { ok: false, motivo: `Energia insuficiente (requer ${custoEnergia}%).` };
+    }
 
     const custo = p.idade < 18 && acao.custo > 0 ? 0 : acao.custo;
     if (custo > 0 && p.dinheiro < custo) {
@@ -174,15 +208,18 @@ export function interagirRelacionamento(npcId, acaoId) {
     }
 
     if (custo > 0) modificarAtributo("dinheiro", -custo);
-    consumirAcao();
+    consumirEnergia(custoEnergia);
 
     const deltaAfinidade = rand(acao.afinidadeMin, acao.afinidadeMax);
     npc.afinidade = clamp(npc.afinidade + deltaAfinidade, 0, 100);
     modificarAtributo("felicidade", acao.felicidade);
     modificarAtributo("estresse", acao.estresse);
     if (acao.carisma) modificarAtributo("carisma", acao.carisma);
+    if (acao.social) modificarAtributo("social", acao.social);
+    if (acao.diversao) modificarAtributo("diversao", acao.diversao);
 
     sincronizarRelacionamentoPais();
+    const extraLogs = sincronizarModificadoresNecessidades();
 
     const papelLabel = PAPEIS_RELACIONAMENTO[npc.papel] ?? npc.papel;
 
@@ -209,7 +246,8 @@ export function interagirRelacionamento(npcId, acaoId) {
         log: {
             texto,
             tipo: acao.id === "discutir" ? "negativo" : "positivo"
-        }
+        },
+        extraLogs
     };
 }
 
