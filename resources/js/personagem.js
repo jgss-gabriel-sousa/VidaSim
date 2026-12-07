@@ -97,6 +97,8 @@ export function criarNovoPersonagem({
 
         // Variáveis do personagem
         dinheiro: 0,
+        acoesRestantes: 3,
+        maxAcoesAno: 3,
 
         // Atributos Base
         forca: clampInicial(base.forca),
@@ -115,6 +117,17 @@ export function criarNovoPersonagem({
         // Atributos Ocultos
         felicidade: clampInicial(base.felicidade),
         educacaoFormal: 0,
+        desempenhoEscolar: 65,
+        educacaoAtual: null,
+        cursosConcluidos: [],
+        carreira: null,
+        aposentado: false,
+        pensaoAnual: 0,
+        bens: [],
+        investimentos: {
+            rendaFixa: 0,
+            acoes: 0
+        },
         relacionamentoPais: randEntre(60, 90),
         ambicao: randEntre(30, 65),
         etica: randEntre(40, 70),

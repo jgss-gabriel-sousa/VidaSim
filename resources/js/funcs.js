@@ -12,6 +12,7 @@ const ATRIBUTOS_PERCENTUAIS = new Set([
     "estresse",
     "aparencia",
     "felicidade",
+    "desempenhoEscolar",
     "relacionamentoPais",
     "ambicao",
     "etica",

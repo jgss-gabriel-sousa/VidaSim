@@ -1,4 +1,5 @@
 import { game } from "./data/gameData.js";
+import { NIVEIS_EDUCACAO } from "./data/educationData.js";
 import { modificarAtributo, rand } from "./funcs.js";
 
 export const FASES_DA_VIDA = [
@@ -7,13 +8,6 @@ export const FASES_DA_VIDA = [
     { id: "jovem_adulto", nome: "Jovem Adulto", min: 18, max: 29 },
     { id: "adulto", nome: "Adulto", min: 30, max: 59 },
     { id: "idoso", nome: "Idoso", min: 60, max: Infinity }
-];
-
-const NIVEIS_EDUCACAO = [
-    "Sem formação formal",
-    "Ensino Médio",
-    "Ensino Superior",
-    "Pós-graduação"
 ];
 
 export function obterFaseDaVida(idade) {
