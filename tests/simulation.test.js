@@ -1,11 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { game, resetGame, serializarEstado, restaurarEstado } from "../resources/js/data/gameData.js";
+import { game, resetGame, SAVE_VERSION, serializarEstado, restaurarEstado } from "../resources/js/data/gameData.js";
 import { eventsData } from "../resources/js/data/eventsData.js";
 import { modifiersData } from "../resources/js/data/modifiersData.js";
 import { clamp, definirAtributo, hasFlag, modificarAtributo, removeFlag, setFlag } from "../resources/js/funcs.js";
 import { aplicarEnvelhecimentoAnual, calcularArquetipo, obterFaseDaVida, verificarMorte } from "../resources/js/lifecycle.js";
+import {
+    alterarPadraoVida,
+    processarNecessidadesAnual,
+    recarregarEnergiaAnual
+} from "../resources/js/needs.js";
 import {
     aposentarPersonagem,
     calcularCustoDeVidaAnual,
@@ -19,7 +24,6 @@ import {
     processarCarreiraAnual,
     processarEconomiaAnual,
     processarEducacaoAnual,
-    recarregarAcoesAnuais,
     resgatarInvestimento,
     venderBem
 } from "../resources/js/systems.js";
@@ -115,7 +119,7 @@ test("Educação, Carreira e Balanceamento Financeiro", () => {
     processarCarreiraAnual();
     assert.ok(game.personagem.dinheiro > saldoAntes);
 
-    recarregarAcoesAnuais();
+    recarregarEnergiaAnual();
     assert.equal(pedirPromocao().ok, true);
     assert.equal(pedirDemissao().ok, true);
     assert.equal(game.personagem.carreira, null);
@@ -142,12 +146,13 @@ test("Atividades e Relacionamentos", () => {
 
     game.personagem.idade = 20;
     game.personagem.dinheiro = 500;
-    game.personagem.acoesRestantes = 6;
+    game.personagem.energia = 100;
 
     assert.equal(executarAtividade("loteria").ok, true);
     assert.equal(hasFlag("apostouNaLoteria"), true);
     assert.equal(conhecerAmigo().ok, true);
 
+    game.personagem.energia = 100;
     game.personagem.relacionamentos.push({
         id: "par_teste",
         nome: "Pedro Lima",
@@ -206,6 +211,8 @@ test("Persistência Save/Load, Preferências e Conquistas Globais", async () => 
     assert.equal(await obterUltimoSaveId(), "slot2");
 
     const snap = serializarEstado();
+    assert.equal(snap.version, SAVE_VERSION);
+    assert.equal(restaurarEstado({ version: 1, state: snap.state }), false);
     resetGame({ nome: "Temporario" });
     assert.equal(restaurarEstado(snap), true);
     assert.equal(game.personagem.nome, "Sofia Save");
@@ -222,4 +229,49 @@ test("Persistência Save/Load, Preferências e Conquistas Globais", async () => 
     const prefs = await carregarPreferencias();
     assert.equal(prefs.tema, "escuro");
     assert.equal(prefs.somAtivo, false);
+});
+
+test("Sistema de Necessidades: Energia, Conforto (inércia), Diversão e Social", () => {
+    resetGame({ nome: "Clara Necessidades" });
+    game.personagem.idade = 25;
+    game.personagem.energia = 15;
+
+    // Energia substitui pontos de ação: estudar exige 25 de energia
+    assert.equal(executarAtividade("estudar").ok, false);
+    assert.equal(executarAtividade("descansar").ok, true);
+    assert.ok(game.personagem.energia > 15);
+
+    // Conforto: subir é rápido, reduzir é demorado e causa insatisfação
+    assert.equal(alterarPadraoVida("luxuoso").ok, true);
+    assert.equal(game.personagem.confortoAtual, 92);
+    const esperadoAntes = game.personagem.confortoEsperado;
+    processarNecessidadesAnual();
+    const subida = game.personagem.confortoEsperado - esperadoAntes;
+    assert.ok(subida >= 10, "confortoEsperado deve subir rapidamente");
+
+    // Reduzir para econômico: esperado cai devagar (<= 4 por ano) e penaliza felicidade
+    game.personagem.confortoEsperado = 80;
+    game.personagem.felicidade = 80;
+    assert.equal(alterarPadraoVida("economico").ok, true);
+    assert.equal(game.personagem.confortoAtual, 25);
+    const logsQueda = processarNecessidadesAnual();
+    assert.equal(game.personagem.confortoEsperado, 76);
+    assert.ok(game.personagem.felicidade < 80);
+    assert.ok(logsQueda.some((l) => l.tipo === "negativo" && l.texto.includes("conforto")));
+
+    // Diversão baixa -> Monotonia; Social baixo -> Solidão
+    game.personagem.diversao = 10;
+    game.personagem.social = 10;
+    processarNecessidadesAnual();
+    assert.ok(game.modifiers.monotonia > 0, "deve ativar modificador monotonia");
+    assert.ok(game.modifiers.solidao > 0, "deve ativar modificador solidao");
+
+    // Recuperar diversão e social remove os modificadores
+    game.personagem.energia = 100;
+    game.personagem.dinheiro = 1000;
+    game.personagem.diversao = 55;
+    game.personagem.social = 55;
+    assert.equal(executarAtividade("sairAmigos").ok, true);
+    assert.equal(game.modifiers.monotonia, undefined);
+    assert.equal(game.modifiers.solidao, undefined);
 });

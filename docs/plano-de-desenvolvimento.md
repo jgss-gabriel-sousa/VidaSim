@@ -86,20 +86,20 @@ A **v1.0** estabelece o núcleo completo e 100% offline do simulador de vida em 
 **Objetivo:** Substituir o limite fixo de ações por uma gestão orgânica de **Energia** e introduzir necessidades dinâmicas (**Conforto**, **Diversão** e **Social**) integradas à felicidade, custo de vida e modificadores.
 
 #### Tasks
-- [ ] **1.1 Modelo de Dados e Clamping das Necessidades**
+- [x] **1.1 Modelo de Dados e Clamping das Necessidades**
   - Adicionar `energia`, `diversao`, `social`, `confortoAtual` e `confortoEsperado` (todos `0..100`, serializáveis em JSON) em `personagem.js` e `ATRIBUTOS_PERCENTUAIS` em `funcs.js`.
   - Atualizar `SAVE_VERSION` para `2` em `gameData.js` (sem necessidade de retrocompatibilidade com saves da v1.0).
-- [ ] **1.2 Energia (Substituindo Pontos de Ação)**
+- [x] **1.2 Energia (Substituindo Pontos de Ação)**
   - Remover a mecânica de `acoesRestantes / maxAcoesAno` e definir custos de `energia` individuais para atividades, interações sociais e ações de carreira (ex.: 10 a 35 de energia).
   - Recarregar `energia` na virada de ano considerando `saude`, `vitalidade`, `idade` e modificadores (ex.: `esgotado` reduz recuperação), além de permitir recuperação parcial via descanso.
-- [ ] **1.3 Conforto e Inércia de Padrão de Vida**
+- [x] **1.3 Conforto e Inércia de Padrão de Vida**
   - Criar níveis/alvos de padrão de vida configuráveis pelo jogador (impactando o custo de vida anual) + influência de bens/moradia própria no `confortoAtual`.
   - Implementar adaptação assimétrica: subir `confortoEsperado` ocorre rápido ao elevar o estilo de vida, mas reduzir `confortoEsperado` exige adaptação gradual ao longo de vários anos; enquanto `confortoAtual < confortoEsperado`, aplicar penalidade anual de `felicidade` e `estresse`.
-- [ ] **1.4 Diversão, Social e Modificadores (`monotonia` e `solidao`)**
+- [x] **1.4 Diversão, Social e Modificadores (`monotonia` e `solidao`)**
   - Adicionar os modificadores `monotonia` e `solidao` em `modifiersData.js`.
   - Aplicar decaimento anual natural de `diversao` e `social` (ajustado por trabalho/estudo e interações realizadas), disparando `monotonia` quando `diversao` ficar baixa e `solidao` quando `social` ficar baixa.
   - Conectar atividades (*Sair com Amigos*, *Descansar*, etc.) e interações da aba **Relações** à recuperação de `diversao` e `social`.
-- [ ] **1.5 Atualização da HUD, Eventos e Testes**
+- [x] **1.5 Atualização da HUD, Eventos e Testes**
   - Exibir barras de **Energia**, **Diversão**, **Social** e indicador de **Conforto** (com seletor de padrão de vida na aba Finanças/Perfil) em `index.html`, `ui.js` e `base.css`, com deltas animados.
   - Atualizar custos/rótulos dos botões de ação para mostrar custo em Energia (ex.: `-20 Energia`).
   - Cobrir todas as novas necessidades, inércia de conforto e modificadores `monotonia`/`solidao` em `tests/simulation.test.js`.
