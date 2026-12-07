@@ -1,3 +1,8 @@
+import {
+    obterResumoConquistas,
+    registrarFimDeVidaEstatisticas,
+    verificarConquistas
+} from "./achievements.js";
 import { isSomAtivo, setSomAtivo, tocarSom } from "./audio.js";
 import { game, resetGame } from "./data/gameData.js";
 import { checkEvents, limparFilaDeEventos } from "./events.js";
@@ -44,6 +49,7 @@ import {
     atualizarBotaoSom,
     exibirResumoDaVida,
     mostrarTela,
+    renderConquistasModal,
     renderListaSlots,
     renderLog,
     resetarTrackingStatus,
@@ -93,6 +99,24 @@ async function abrirModalSaves() {
 
 function fecharModalSaves() {
     document.getElementById("save-modal-backdrop")?.classList.add("hidden");
+}
+
+async function abrirModalConquistas() {
+    const { stats, lista } = await obterResumoConquistas();
+    renderConquistasModal(stats, lista);
+    document.getElementById("achievements-modal-backdrop")?.classList.remove("hidden");
+}
+
+function fecharModalConquistas() {
+    document.getElementById("achievements-modal-backdrop")?.classList.add("hidden");
+}
+
+async function checarNovasConquistas() {
+    const novas = await verificarConquistas();
+    for (const ach of novas) {
+        adicionarLog(`🏆 Conquista desbloqueada: ${ach.nome} — ${ach.descricao}`, "marco");
+        tocarSom("marco");
+    }
 }
 
 function atualizarPreviewCriacao() {
@@ -187,6 +211,8 @@ function verificarFimDeVida() {
     updateUI();
     exibirResumoDaVida();
     tocarSom("negativo");
+    checarNovasConquistas();
+    registrarFimDeVidaEstatisticas();
     salvarNoSlot("autosave");
     return true;
 }
@@ -222,6 +248,7 @@ function avancarAno() {
 
     checkEvents(() => {
         if (!verificarFimDeVida()) {
+            checarNovasConquistas();
             salvarNoSlot("autosave");
         }
     });
@@ -268,6 +295,7 @@ function tratarCliquePainel(event) {
         tocarSom(res.log.tipo === "negativo" ? "negativo" : res.log.tipo === "marco" ? "marco" : "clique");
         updateUI();
         if (!verificarFimDeVida()) {
+            checarNovasConquistas();
             salvarNoSlot("autosave");
         }
     }
@@ -334,7 +362,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     document.getElementById("btn-header-inicio")?.addEventListener("click", abrirTelaInicial);
     document.getElementById("btn-header-salvar")?.addEventListener("click", abrirModalSaves);
+    document.getElementById("btn-header-conquistas")?.addEventListener("click", abrirModalConquistas);
     document.getElementById("btn-fechar-save-modal")?.addEventListener("click", fecharModalSaves);
+    document.getElementById("btn-fechar-achievements-modal")?.addEventListener("click", fecharModalConquistas);
 
     document.getElementById("btn-continuar")?.addEventListener("click", (e) => {
         const slotId = e.currentTarget.dataset.slotId;

@@ -15,6 +15,7 @@
             <div class="header-controls">
                 <button id="btn-header-inicio" type="button" class="btn-secondary btn-small hidden">Início</button>
                 <button id="btn-header-salvar" type="button" class="btn-secondary btn-small hidden">💾 Salvar</button>
+                <button id="btn-header-conquistas" type="button" class="btn-secondary btn-small">🏆 Conquistas</button>
                 <button id="btn-toggle-som" type="button" class="btn-secondary btn-small" title="Alternar efeitos sonoros">🔊 Som</button>
                 <button id="btn-toggle-tema" type="button" class="btn-secondary btn-small" title="Alternar tema claro/escuro">🌙 Escuro</button>
             </div>
@@ -235,6 +236,16 @@
                 <h2 id="save-modal-title">Gerenciar Saves</h2>
                 <div id="modal-slots-list" class="slots-list"></div>
                 <button id="btn-fechar-save-modal" type="button" class="btn-secondary">Fechar</button>
+            </div>
+        </div>
+
+        <!-- Modal de Conquistas e Estatísticas Globais -->
+        <div id="achievements-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="achievements-modal-title">
+            <div class="modal-card modal-achievements">
+                <h2 id="achievements-modal-title">🏆 Conquistas e Estatísticas</h2>
+                <div id="global-stats-summary" class="global-stats-grid"></div>
+                <div id="achievements-grid" class="achievements-grid"></div>
+                <button id="btn-fechar-achievements-modal" type="button" class="btn-secondary">Fechar</button>
             </div>
         </div>
 

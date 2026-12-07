@@ -730,6 +730,34 @@ export function renderListaSlots(container, slots, modo = "carregar") {
     }
 }
 
+export function renderConquistasModal(stats, lista) {
+    const statsEl = document.getElementById("global-stats-summary");
+    const gridEl = document.getElementById("achievements-grid");
+    if (!statsEl || !gridEl) return;
+
+    const totalDesbloqueadas = lista.filter((a) => a.desbloqueada).length;
+    statsEl.innerHTML = `
+        <div class="global-stat-box"><span>Vidas</span><strong>${stats.vidasJogadas}</strong></div>
+        <div class="global-stat-box"><span>Maior Idade</span><strong>${stats.maiorIdade}a</strong></div>
+        <div class="global-stat-box"><span>Recorde R$</span><strong>${formatarMoeda(stats.maiorPatrimonio)}</strong></div>
+        <div class="global-stat-box"><span>Conquistas</span><strong>${totalDesbloqueadas}/${lista.length}</strong></div>
+    `;
+
+    gridEl.innerHTML = "";
+    for (const ach of lista) {
+        const item = document.createElement("div");
+        item.className = `achievement-item${ach.desbloqueada ? " unlocked" : ""}`;
+        item.innerHTML = `
+            <div class="achievement-icon">${ach.desbloqueada ? ach.icone : "🔒"}</div>
+            <div class="achievement-body">
+                <strong>${ach.nome}</strong>
+                <span>${ach.descricao}</span>
+            </div>
+        `;
+        gridEl.appendChild(item);
+    }
+}
+
 export function aplicarTema(tema) {
     if (typeof document === "undefined") return;
     const escuro = tema === "escuro";

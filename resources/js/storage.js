@@ -9,6 +9,7 @@ export const SAVE_SLOTS = [
 
 const STORAGE_PREFIX = "vidasim_";
 const PREFS_KEY = "preferencias";
+const GLOBAL_STATS_KEY = "estatisticas_globais";
 const memoryFallback = new Map();
 
 function temNeutralinoStorage() {
@@ -168,4 +169,21 @@ export async function carregarPreferencias() {
         somAtivo: true,
         ...(salvo ?? {})
     };
+}
+
+export async function carregarEstatisticasGlobais() {
+    const salvo = await lerChave(GLOBAL_STATS_KEY);
+    return {
+        vidasJogadas: 0,
+        maiorIdade: 0,
+        maiorPatrimonio: 0,
+        totalAnosVividos: 0,
+        conquistasDesbloqueadas: {},
+        ...(salvo ?? {}),
+        conquistasDesbloqueadas: { ...(salvo?.conquistasDesbloqueadas ?? {}) }
+    };
+}
+
+export async function salvarEstatisticasGlobais(stats) {
+    return gravarChave(GLOBAL_STATS_KEY, stats);
 }
