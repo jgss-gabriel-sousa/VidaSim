@@ -40,21 +40,21 @@ Este documento organiza o desenvolvimento do **VidaSim** em etapas incrementais,
 **Objetivo:** Permitir jogar uma vida completa do nascimento (idade 0) até o fim da vida, com decisões, histórico visível e recomeço.
 
 ### Tasks
-- [ ] **1.1 Tela de Criação de Personagem**
+- [x] **1.1 Tela de Criação de Personagem**
   - Permitir escolher nome (ou gerar nome brasileiro aleatório), gênero/pronomes e opcionalmente rolar atributos iniciais (ou escolher uma origem/perfil).
   - Criar função `criarNovoPersonagem()` (factory) para permitir reiniciar partidas sem recarregar a página.
-- [ ] **1.2 Histórico Narrativo (`#log`)**
+- [x] **1.2 Histórico Narrativo (`#log`)**
   - Implementar `adicionarLog(texto, tipo)` em `ui.js` integrando com `game.personagem.historicoEventos`.
   - Agrupar entradas por idade (ex.: `— 18 anos —`), com rolagem automática para o fim e estilos visuais por categoria (positivo, negativo, neutro, marco).
-- [ ] **1.3 Interface de Modificadores Ativos**
+- [x] **1.3 Interface de Modificadores Ativos**
   - Implementar `modifiersUI()` para exibir badges/chips dos modificadores ativos (nome, ícone/cor, anos restantes e tooltip com efeito).
-- [ ] **1.4 Mecânica de Envelhecimento e Fases da Vida**
+- [x] **1.4 Mecânica de Envelhecimento e Fases da Vida**
   - Definir fases: **Infância (0–11)**, **Adolescência (12–17)**, **Jovem Adulto (18–29)**, **Adulto (30–59)** e **Idoso (60+)**.
   - Aplicar variações naturais anuais coerentes (ex.: crescimento de força/inteligência na juventude, desgaste gradual de saúde na velhice, impacto de estresse alto na saúde e felicidade).
-- [ ] **1.5 Sistema de Morte, Game Over e Resumo da Vida**
+- [x] **1.5 Sistema de Morte, Game Over e Resumo da Vida**
   - Implementar condições de fim de vida (saúde `<= 0` ou chance crescente de morte natural em idades avançadas).
   - Exibir tela de **Resumo da Vida** (idade final, patrimônio, carreira, principais marcos do histórico, título/arquétipo obtido) com botão **"Iniciar Nova Vida"**.
-- [ ] **1.6 Controle real de Pausa (`gameTime.js`)**
+- [x] **1.6 Controle real de Pausa (`gameTime.js`)**
   - Travar o botão "Avançar 1 ano" e ações enquanto houver evento/decisão pendente na fila.
 
 **Critério de conclusão:** Um jogador consegue criar um personagem, viver de 0 até a morte tomando decisões, acompanhar tudo pelo log e começar uma nova vida.
