@@ -61,6 +61,10 @@
                 <div class="profile-header">
                     <p><strong>Nome:</strong> <span id="nome"></span></p>
                     <p><strong>Idade:</strong> <span id="idade"></span> anos <span id="fase-vida" class="phase-badge"></span></p>
+                    <p class="profile-sub">
+                        <strong>Formação:</strong> <span id="educacao-resumo"></span> ·
+                        <strong>Carreira:</strong> <span id="carreira-resumo"></span>
+                    </p>
                 </div>
                 <div id="log" aria-live="polite"></div>
             </div>
@@ -69,6 +73,11 @@
                 <div class="status-item">
                     <label>Dinheiro:</label>
                     <p class="money-value">R$ <span id="dinheiro"></span></p>
+                </div>
+
+                <div class="status-item">
+                    <label>Ações/Ano:</label>
+                    <p class="actions-counter"><span id="acoes-restantes"></span> / <span id="acoes-max"></span></p>
                 </div>
 
                 <div class="status-item">
@@ -98,6 +107,13 @@
                     </div>
                 </div>
 
+                <div class="mini-stats">
+                    <span>INT <strong id="stat-inteligencia"></strong></span>
+                    <span>CAR <strong id="stat-carisma"></strong></span>
+                    <span>FOR <strong id="stat-forca"></strong></span>
+                    <span>VIT <strong id="stat-vitalidade"></strong></span>
+                </div>
+
                 <div class="modifiers-section">
                     <h3>Modificadores Ativos</h3>
                     <div id="modifiers-list" class="modifiers-list"></div>
@@ -106,6 +122,18 @@
 
             <div id="actions">
                 <button id="btn-avancar" type="button" class="btn-primary">Avançar 1 ano</button>
+
+                <div class="tabs-bar" role="tablist">
+                    <button type="button" class="tab-btn active" data-tab="atividades">Atividades</button>
+                    <button type="button" class="tab-btn" data-tab="educacao">Educação</button>
+                    <button type="button" class="tab-btn" data-tab="carreira">Carreira</button>
+                    <button type="button" class="tab-btn" data-tab="financas">Finanças</button>
+                </div>
+
+                <div id="tab-atividades" class="tab-panel"></div>
+                <div id="tab-educacao" class="tab-panel hidden"></div>
+                <div id="tab-carreira" class="tab-panel hidden"></div>
+                <div id="tab-financas" class="tab-panel hidden"></div>
             </div>
         </main>
 

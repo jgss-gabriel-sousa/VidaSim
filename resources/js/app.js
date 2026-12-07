@@ -4,6 +4,22 @@ import { hasFlag, removeFlag } from "./funcs.js";
 import { isGamePaused, pauseGame, playGame } from "./gameTime.js";
 import { aplicarEnvelhecimentoAnual, verificarMorte } from "./lifecycle.js";
 import { criarNovoPersonagem, gerarNomeAleatorio, ORIGENS_PERSONAGEM } from "./personagem.js";
+import {
+    aposentarPersonagem,
+    comprarBem,
+    contratarCarreira,
+    executarAtividade,
+    investir,
+    matricularCurso,
+    pedirDemissao,
+    pedirPromocao,
+    processarCarreiraAnual,
+    processarEconomiaAnual,
+    processarEducacaoAnual,
+    recarregarAcoesAnuais,
+    resgatarInvestimento,
+    venderBem
+} from "./systems.js";
 import { adicionarLog, exibirResumoDaVida, mostrarTela, renderLog, updateUI } from "./ui.js";
 
 let previewPersonagem = null;
@@ -62,10 +78,7 @@ function iniciarNovaVida() {
     });
 
     const origemNome = ORIGENS_PERSONAGEM[origem]?.nome ?? "Equilibrado";
-    adicionarLog(
-        `${game.personagem.nome} nasceu! Origem: ${origemNome}.`,
-        "marco"
-    );
+    adicionarLog(`${game.personagem.nome} nasceu! Origem: ${origemNome}.`, "marco");
 
     playGame();
     updateUI();
@@ -88,21 +101,28 @@ function verificarFimDeVida() {
     return true;
 }
 
+function registrarLogs(lista) {
+    for (const entry of lista) {
+        adicionarLog(entry.texto, entry.tipo);
+    }
+}
+
 function avancarAno() {
     if (isGamePaused() || game.encerrado) return;
 
     const idadeAnterior = game.personagem.idade;
     game.personagem.idade++;
     game.totalDias += 365;
+    recarregarAcoesAnuais();
 
     if (hasFlag("empregoNovo")) {
         removeFlag("empregoNovo");
     }
 
-    const logsEnvelhecimento = aplicarEnvelhecimentoAnual(idadeAnterior, game.personagem.idade);
-    for (const entry of logsEnvelhecimento) {
-        adicionarLog(entry.texto, entry.tipo);
-    }
+    registrarLogs(aplicarEnvelhecimentoAnual(idadeAnterior, game.personagem.idade));
+    registrarLogs(processarEducacaoAnual());
+    registrarLogs(processarCarreiraAnual());
+    registrarLogs(processarEconomiaAnual());
 
     updateUI();
 
@@ -111,6 +131,44 @@ function avancarAno() {
     checkEvents(() => {
         verificarFimDeVida();
     });
+}
+
+function selecionarAba(tabId) {
+    const botoes = document.querySelectorAll(".tab-btn");
+    const paineis = document.querySelectorAll(".tab-panel");
+
+    for (const btn of botoes) {
+        btn.classList.toggle("active", btn.dataset.tab === tabId);
+    }
+
+    for (const panel of paineis) {
+        panel.classList.toggle("hidden", panel.id !== `tab-${tabId}`);
+    }
+}
+
+function tratarCliquePainel(event) {
+    const btn = event.target.closest(".panel-action-btn");
+    if (!btn || btn.disabled || isGamePaused() || game.encerrado) return;
+
+    const { action, id, tipo, valor } = btn.dataset;
+    let res = null;
+
+    if (action === "atividade") res = executarAtividade(id);
+    else if (action === "matricular") res = matricularCurso(id);
+    else if (action === "contratar") res = contratarCarreira(id);
+    else if (action === "promocao") res = pedirPromocao();
+    else if (action === "demissao") res = pedirDemissao();
+    else if (action === "aposentar") res = aposentarPersonagem();
+    else if (action === "comprar-bem") res = comprarBem(id);
+    else if (action === "vender-bem") res = venderBem(id);
+    else if (action === "investir") res = investir(tipo, Number(valor));
+    else if (action === "resgatar") res = resgatarInvestimento(tipo, "tudo");
+
+    if (res?.ok && res.log) {
+        adicionarLog(res.log.texto, res.log.tipo);
+        updateUI();
+        verificarFimDeVida();
+    }
 }
 
 function abrirTelaCriacao() {
@@ -134,6 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnComecarVida = document.getElementById("btn-comecar-vida");
     const btnAvancar = document.getElementById("btn-avancar");
     const btnNovaVida = document.getElementById("btn-nova-vida");
+    const actionsContainer = document.getElementById("actions");
 
     btnGerarNome?.addEventListener("click", () => {
         if (inputNome) {
@@ -152,6 +211,15 @@ document.addEventListener("DOMContentLoaded", () => {
     btnComecarVida?.addEventListener("click", iniciarNovaVida);
     btnAvancar?.addEventListener("click", avancarAno);
     btnNovaVida?.addEventListener("click", abrirTelaCriacao);
+
+    actionsContainer?.addEventListener("click", (event) => {
+        const tabBtn = event.target.closest(".tab-btn");
+        if (tabBtn) {
+            selecionarAba(tabBtn.dataset.tab);
+            return;
+        }
+        tratarCliquePainel(event);
+    });
 
     abrirTelaCriacao();
 });

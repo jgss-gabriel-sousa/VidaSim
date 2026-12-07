@@ -4,9 +4,18 @@ let pausado = false;
 
 function sincronizarControles() {
     const travado = pausado || game.encerrado;
-    const botoes = document.querySelectorAll("#actions button");
-    for (const btn of botoes) {
-        btn.disabled = travado;
+    const btnAvancar = document.getElementById("btn-avancar");
+    if (btnAvancar) {
+        btnAvancar.disabled = travado;
+    }
+
+    const botoesAcao = document.querySelectorAll(".panel-action-btn");
+    for (const btn of botoesAcao) {
+        if (travado) {
+            btn.disabled = true;
+        } else if (btn.dataset.baseDisabled !== "true") {
+            btn.disabled = false;
+        }
     }
 }
 

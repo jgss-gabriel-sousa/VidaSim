@@ -168,23 +168,28 @@ button:disabled {
     background: #ffffff;
     padding: 20px;
     border-radius: 12px;
-    max-width: 900px;
+    max-width: 1100px;
     margin: 0 auto;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
     display: flex;
-    gap: 20px;
+    gap: 18px;
     text-align: left;
 }
 
 #main-container {
-    flex: 2;
-    min-width: 280px;
+    flex: 1.6;
+    min-width: 260px;
     display: flex;
     flex-direction: column;
 }
 
 .profile-header p {
     margin: 4px 0;
+}
+
+.profile-sub {
+    font-size: 13px;
+    color: #475569;
 }
 
 .phase-badge {
@@ -333,11 +338,133 @@ button:disabled {
 }
 
 #actions {
-    flex: 0.9;
-    min-width: 160px;
+    flex: 1.4;
+    min-width: 260px;
     display: flex;
     flex-direction: column;
     gap: 10px;
+}
+
+.actions-counter {
+    margin: 0;
+    font-weight: 700;
+    color: #0d47a1;
+}
+
+.mini-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.mini-stats span {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.tabs-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+}
+
+.tab-btn {
+    padding: 7px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #e2e8f0;
+    color: #334155;
+    border-radius: 6px;
+}
+
+.tab-btn.active {
+    background: #1b4332;
+    color: #ffffff;
+}
+
+.tab-panel {
+    max-height: 360px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+}
+
+.panel-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.panel-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.panel-card-desc {
+    margin: 0;
+    font-size: 12px;
+    color: #475569;
+    line-height: 1.35;
+}
+
+.panel-card-meta {
+    font-size: 11.5px;
+    color: #64748b;
+}
+
+.panel-card-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.panel-action-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    background: #2e7d32;
+    color: #ffffff;
+}
+
+.panel-action-btn:hover:not(:disabled) {
+    background: #1b5e20;
+}
+
+.panel-action-btn.danger {
+    background: #c62828;
+}
+
+.panel-action-btn.danger:hover:not(:disabled) {
+    background: #8e0000;
+}
+
+.panel-action-btn.secondary {
+    background: #475569;
+}
+
+.panel-section-title {
+    margin: 6px 0 2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
 }
 
 /* Tela de Resumo da Vida */

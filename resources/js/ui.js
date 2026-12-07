@@ -1,7 +1,18 @@
 import { game } from "./data/gameData.js";
+import { activitiesData } from "./data/activitiesData.js";
+import { CURSOS_SUPERIORES } from "./data/educationData.js";
+import { careersData, NIVEIS_CARREIRA } from "./data/careersData.js";
+import { BENS_DISPONIVEIS, INVESTIMENTOS_CONFIG } from "./data/assetsData.js";
 import { modifiersData } from "./data/modifiersData.js";
 import { clamp } from "./funcs.js";
+import { isGamePaused } from "./gameTime.js";
 import { obterFaseDaVida, obterTextoEducacao, calcularArquetipo } from "./lifecycle.js";
+import {
+    calcularCustoDeVidaAnual,
+    obterSalarioAtual,
+    verificarElegibilidadeCarreira,
+    verificarElegibilidadeCurso
+} from "./systems.js";
 
 export function updateUI() {
     const p = game.personagem;
@@ -9,16 +20,37 @@ export function updateUI() {
     atualizarLabel("nome", p.nome);
     atualizarLabel("idade", p.idade);
     atualizarLabel("fase-vida", obterFaseDaVida(p.idade).nome);
+    atualizarLabel("educacao-resumo", p.educacaoAtual ? `${p.educacaoAtual.nome} (${p.educacaoAtual.anosRestantes}a)` : obterTextoEducacao(p.educacaoFormal));
+    atualizarLabel(
+        "carreira-resumo",
+        p.aposentado
+            ? "Aposentado"
+            : p.carreira
+                ? `${p.carreira.nome} (${NIVEIS_CARREIRA[p.carreira.nivelIndex]})`
+                : "Sem emprego"
+    );
+
     atualizarLabel("dinheiro", formatarMoeda(p.dinheiro));
+    atualizarLabel("acoes-restantes", p.acoesRestantes);
+    atualizarLabel("acoes-max", p.maxAcoesAno);
     atualizarLabel("saude", p.saude);
     atualizarLabel("felicidade", p.felicidade);
     atualizarLabel("estresse", p.estresse);
+
+    atualizarLabel("stat-inteligencia", p.inteligencia);
+    atualizarLabel("stat-carisma", p.carisma);
+    atualizarLabel("stat-forca", p.forca);
+    atualizarLabel("stat-vitalidade", p.vitalidade);
 
     atualizarBarra("saude", p.saude);
     atualizarBarra("felicidade", p.felicidade);
     atualizarBarra("estresse", p.estresse, "reversed");
 
     modifiersUI();
+    renderPainelAtividades();
+    renderPainelEducacao();
+    renderPainelCarreira();
+    renderPainelFinancas();
 }
 
 export function adicionarLog(texto, tipo = "neutro") {
@@ -88,13 +120,363 @@ export function modifiersUI() {
     }
 }
 
+function renderPainelAtividades() {
+    const container = document.getElementById("tab-atividades");
+    if (!container) return;
+
+    const p = game.personagem;
+    const travado = isGamePaused() || game.encerrado;
+    container.innerHTML = "";
+
+    for (const atv of activitiesData) {
+        const disponivel = atv.disponivel();
+        const custo = atv.custo();
+        const podePagar = p.dinheiro >= custo;
+        const temAcao = p.acoesRestantes > 0;
+        const desabilitado = !disponivel || !podePagar || !temAcao;
+
+        const card = document.createElement("div");
+        card.className = "panel-card";
+
+        const custoTexto = custo > 0 ? `R$ ${formatarMoeda(custo)}` : "Grátis";
+        card.innerHTML = `
+            <div class="panel-card-header">
+                <span>${atv.nome}</span>
+                <span class="panel-card-meta">${custoTexto}</span>
+            </div>
+            <p class="panel-card-desc">${atv.descricao}</p>
+        `;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "panel-action-btn";
+        btn.dataset.action = "atividade";
+        btn.dataset.id = atv.id;
+        btn.dataset.baseDisabled = String(desabilitado);
+        btn.disabled = travado || desabilitado;
+        btn.textContent = !disponivel
+            ? `Disponível aos ${atv.idadeMin}+ anos`
+            : !podePagar
+                ? "Saldo insuficiente"
+                : !temAcao
+                    ? "Sem ações no ano"
+                    : "Realizar (1 ação)";
+
+        card.appendChild(btn);
+        container.appendChild(card);
+    }
+}
+
+function renderPainelEducacao() {
+    const container = document.getElementById("tab-educacao");
+    if (!container) return;
+
+    const p = game.personagem;
+    const travado = isGamePaused() || game.encerrado;
+    container.innerHTML = "";
+
+    const resumo = document.createElement("div");
+    resumo.className = "panel-card";
+    resumo.innerHTML = `
+        <div class="panel-card-header">
+            <span>Status Educacional</span>
+            <span class="panel-card-meta">${obterTextoEducacao(p.educacaoFormal)}</span>
+        </div>
+        <p class="panel-card-desc">
+            ${p.educacaoAtual
+                ? `Cursando: <strong>${p.educacaoAtual.nome}</strong> (${p.educacaoAtual.anosRestantes} ano(s) restante(s)) · Desempenho: ${p.desempenhoEscolar}%`
+                : "Nenhum curso em andamento no momento."}
+        </p>
+    `;
+    container.appendChild(resumo);
+
+    const titulo = document.createElement("div");
+    titulo.className = "panel-section-title";
+    titulo.textContent = "Cursos Técnicos e Superiores";
+    container.appendChild(titulo);
+
+    for (const curso of CURSOS_SUPERIORES) {
+        const check = verificarElegibilidadeCurso(curso);
+        const concluido = p.cursosConcluidos.includes(curso.id);
+        const desabilitado = !check.elegivel;
+
+        const card = document.createElement("div");
+        card.className = "panel-card";
+        card.innerHTML = `
+            <div class="panel-card-header">
+                <span>${curso.nome}</span>
+                <span class="panel-card-meta">${curso.duracao}a · R$ ${formatarMoeda(curso.custoAnual)}/ano</span>
+            </div>
+            <p class="panel-card-desc">${concluido ? "Formação concluída." : check.elegivel ? "Elegível para matrícula." : check.motivo}</p>
+        `;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "panel-action-btn";
+        btn.dataset.action = "matricular";
+        btn.dataset.id = curso.id;
+        btn.dataset.baseDisabled = String(desabilitado);
+        btn.disabled = travado || desabilitado;
+        btn.textContent = concluido ? "Concluído" : "Matricular-se";
+
+        card.appendChild(btn);
+        container.appendChild(card);
+    }
+}
+
+function renderPainelCarreira() {
+    const container = document.getElementById("tab-carreira");
+    if (!container) return;
+
+    const p = game.personagem;
+    const travado = isGamePaused() || game.encerrado;
+    container.innerHTML = "";
+
+    const atualCard = document.createElement("div");
+    atualCard.className = "panel-card";
+
+    if (p.aposentado) {
+        atualCard.innerHTML = `
+            <div class="panel-card-header">
+                <span>Aposentado</span>
+                <span class="panel-card-meta">R$ ${formatarMoeda(p.pensaoAnual)}/ano</span>
+            </div>
+            <p class="panel-card-desc">Você aproveita sua aposentadoria com pensão anual garantida.</p>
+        `;
+    } else if (p.carreira) {
+        const cargo = NIVEIS_CARREIRA[p.carreira.nivelIndex];
+        const salario = obterSalarioAtual();
+        const maxCargo = p.carreira.nivelIndex >= NIVEIS_CARREIRA.length - 1;
+
+        atualCard.innerHTML = `
+            <div class="panel-card-header">
+                <span>${p.carreira.nome} (${cargo})</span>
+                <span class="panel-card-meta">R$ ${formatarMoeda(salario)}/ano</span>
+            </div>
+            <p class="panel-card-desc">Anos no cargo atual: ${p.carreira.anosNoCargo} · Estresse anual: +${p.carreira.estresseAnual}</p>
+        `;
+
+        const actionsRow = document.createElement("div");
+        actionsRow.className = "panel-card-actions";
+
+        const btnPromo = document.createElement("button");
+        btnPromo.type = "button";
+        btnPromo.className = "panel-action-btn";
+        btnPromo.dataset.action = "promocao";
+        const promoDis = maxCargo || p.acoesRestantes <= 0;
+        btnPromo.dataset.baseDisabled = String(promoDis);
+        btnPromo.disabled = travado || promoDis;
+        btnPromo.textContent = maxCargo ? "Cargo Máximo" : "Pedir Promoção (1 ação)";
+        actionsRow.appendChild(btnPromo);
+
+        const btnDem = document.createElement("button");
+        btnDem.type = "button";
+        btnDem.className = "panel-action-btn danger";
+        btnDem.dataset.action = "demissao";
+        btnDem.dataset.baseDisabled = "false";
+        btnDem.disabled = travado;
+        btnDem.textContent = "Pedir Demissão";
+        actionsRow.appendChild(btnDem);
+
+        if (p.idade >= 60) {
+            const btnApos = document.createElement("button");
+            btnApos.type = "button";
+            btnApos.className = "panel-action-btn secondary";
+            btnApos.dataset.action = "aposentar";
+            btnApos.dataset.baseDisabled = "false";
+            btnApos.disabled = travado;
+            btnApos.textContent = "Aposentar-se";
+            actionsRow.appendChild(btnApos);
+        }
+
+        atualCard.appendChild(actionsRow);
+    } else {
+        atualCard.innerHTML = `
+            <div class="panel-card-header">
+                <span>Sem Emprego Atual</span>
+            </div>
+            <p class="panel-card-desc">${p.idade < 18 ? "O mercado de trabalho abre aos 18 anos." : "Escolha uma carreira elegível abaixo para começar."}</p>
+        `;
+
+        if (p.idade >= 60) {
+            const btnApos = document.createElement("button");
+            btnApos.type = "button";
+            btnApos.className = "panel-action-btn secondary";
+            btnApos.dataset.action = "aposentar";
+            btnApos.dataset.baseDisabled = "false";
+            btnApos.disabled = travado;
+            btnApos.textContent = "Aposentar-se";
+            atualCard.appendChild(btnApos);
+        }
+    }
+
+    container.appendChild(atualCard);
+
+    if (!p.aposentado) {
+        const titulo = document.createElement("div");
+        titulo.className = "panel-section-title";
+        titulo.textContent = "Vagas Disponíveis";
+        container.appendChild(titulo);
+
+        for (const carreira of careersData) {
+            const check = verificarElegibilidadeCarreira(carreira);
+            const jaNessa = p.carreira?.id === carreira.id;
+            const desabilitado = !check.elegivel || jaNessa;
+
+            const card = document.createElement("div");
+            card.className = "panel-card";
+            card.innerHTML = `
+                <div class="panel-card-header">
+                    <span>${carreira.nome}</span>
+                    <span class="panel-card-meta">R$ ${formatarMoeda(carreira.salarios[0])}/ano</span>
+                </div>
+                <p class="panel-card-desc">${jaNessa ? "Seu emprego atual." : check.elegivel ? "Você atende aos requisitos." : check.motivo}</p>
+            `;
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "panel-action-btn";
+            btn.dataset.action = "contratar";
+            btn.dataset.id = carreira.id;
+            btn.dataset.baseDisabled = String(desabilitado);
+            btn.disabled = travado || desabilitado;
+            btn.textContent = jaNessa ? "Emprego Atual" : "Candidatar-se";
+
+            card.appendChild(btn);
+            container.appendChild(card);
+        }
+    }
+}
+
+function renderPainelFinancas() {
+    const container = document.getElementById("tab-financas");
+    if (!container) return;
+
+    const p = game.personagem;
+    const travado = isGamePaused() || game.encerrado;
+    const custoVida = calcularCustoDeVidaAnual();
+    container.innerHTML = "";
+
+    const resumo = document.createElement("div");
+    resumo.className = "panel-card";
+    resumo.innerHTML = `
+        <div class="panel-card-header">
+            <span>Resumo Financeiro</span>
+            <span class="panel-card-meta">Custo: R$ ${formatarMoeda(custoVida)}/ano</span>
+        </div>
+        <p class="panel-card-desc">
+            Saldo: <strong>R$ ${formatarMoeda(p.dinheiro)}</strong> ·
+            Renda Fixa: <strong>R$ ${formatarMoeda(p.investimentos.rendaFixa)}</strong> ·
+            Ações: <strong>R$ ${formatarMoeda(p.investimentos.acoes)}</strong>
+        </p>
+    `;
+    container.appendChild(resumo);
+
+    const titInv = document.createElement("div");
+    titInv.className = "panel-section-title";
+    titInv.textContent = "Investimentos";
+    container.appendChild(titInv);
+
+    for (const [tipo, cfg] of Object.entries(INVESTIMENTOS_CONFIG)) {
+        const saldoInv = p.investimentos[tipo] ?? 0;
+        const card = document.createElement("div");
+        card.className = "panel-card";
+        card.innerHTML = `
+            <div class="panel-card-header">
+                <span>${cfg.nome}</span>
+                <span class="panel-card-meta">R$ ${formatarMoeda(saldoInv)}</span>
+            </div>
+            <p class="panel-card-desc">${cfg.descricao}</p>
+        `;
+
+        const row = document.createElement("div");
+        row.className = "panel-card-actions";
+
+        const btnInv1k = document.createElement("button");
+        btnInv1k.type = "button";
+        btnInv1k.className = "panel-action-btn";
+        btnInv1k.dataset.action = "investir";
+        btnInv1k.dataset.tipo = tipo;
+        btnInv1k.dataset.valor = "1000";
+        const dis1k = p.dinheiro < 1000;
+        btnInv1k.dataset.baseDisabled = String(dis1k);
+        btnInv1k.disabled = travado || dis1k;
+        btnInv1k.textContent = "+ R$ 1.000";
+        row.appendChild(btnInv1k);
+
+        const btnInv10k = document.createElement("button");
+        btnInv10k.type = "button";
+        btnInv10k.className = "panel-action-btn";
+        btnInv10k.dataset.action = "investir";
+        btnInv10k.dataset.tipo = tipo;
+        btnInv10k.dataset.valor = "10000";
+        const dis10k = p.dinheiro < 10000;
+        btnInv10k.dataset.baseDisabled = String(dis10k);
+        btnInv10k.disabled = travado || dis10k;
+        btnInv10k.textContent = "+ R$ 10.000";
+        row.appendChild(btnInv10k);
+
+        const btnResg = document.createElement("button");
+        btnResg.type = "button";
+        btnResg.className = "panel-action-btn secondary";
+        btnResg.dataset.action = "resgatar";
+        btnResg.dataset.tipo = tipo;
+        const disResg = saldoInv <= 0;
+        btnResg.dataset.baseDisabled = String(disResg);
+        btnResg.disabled = travado || disResg;
+        btnResg.textContent = "Resgatar Tudo";
+        row.appendChild(btnResg);
+
+        card.appendChild(row);
+        container.appendChild(card);
+    }
+
+    const titBens = document.createElement("div");
+    titBens.className = "panel-section-title";
+    titBens.textContent = "Patrimônio e Bens";
+    container.appendChild(titBens);
+
+    for (const bem of BENS_DISPONIVEIS) {
+        const possui = p.bens.includes(bem.id);
+        const podeComprar = !possui && p.dinheiro >= bem.preco;
+
+        const card = document.createElement("div");
+        card.className = "panel-card";
+        card.innerHTML = `
+            <div class="panel-card-header">
+                <span>${bem.nome}</span>
+                <span class="panel-card-meta">R$ ${formatarMoeda(bem.preco)}</span>
+            </div>
+            <p class="panel-card-desc">${bem.descricao} (Manutenção: R$ ${formatarMoeda(bem.custoAnual)}/ano)</p>
+        `;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = possui ? "panel-action-btn secondary" : "panel-action-btn";
+        btn.dataset.action = possui ? "vender-bem" : "comprar-bem";
+        btn.dataset.id = bem.id;
+        const dis = !possui && !podeComprar;
+        btn.dataset.baseDisabled = String(dis);
+        btn.disabled = travado || dis;
+        btn.textContent = possui
+            ? `Vender (R$ ${formatarMoeda(Math.floor(bem.preco * 0.7))})`
+            : podeComprar
+                ? "Comprar"
+                : "Saldo insuficiente";
+
+        card.appendChild(btn);
+        container.appendChild(card);
+    }
+}
+
 export function exibirResumoDaVida() {
     const p = game.personagem;
+    const patrimonioTotal = p.dinheiro + (p.investimentos?.rendaFixa ?? 0) + (p.investimentos?.acoes ?? 0);
 
     atualizarLabel("resumo-nome", p.nome);
     atualizarLabel("resumo-causa", game.causaMorte ?? "Fim da jornada.");
     atualizarLabel("resumo-idade", `${p.idade} ${p.idade === 1 ? "ano" : "anos"}`);
-    atualizarLabel("resumo-dinheiro", `R$ ${formatarMoeda(p.dinheiro)}`);
+    atualizarLabel("resumo-dinheiro", `R$ ${formatarMoeda(patrimonioTotal)}`);
     atualizarLabel("resumo-educacao", obterTextoEducacao(p.educacaoFormal));
     atualizarLabel("resumo-arquetipo", calcularArquetipo(p));
 
