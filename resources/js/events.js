@@ -5,6 +5,7 @@ import { adicionarLog, modifiersUI, updateUI } from "./ui.js";
 import { eventsData } from "./data/eventsData.js";
 import { modifiersData } from "./data/modifiersData.js";
 import { showEventModal } from "./modal.js";
+import { tocarSom } from "./audio.js";
 
 const filaDeEventos = [];
 let eventoEmExecucao = false;
@@ -84,15 +85,21 @@ async function exibirProximoEvento() {
         title: evento.title,
         message: evento.message,
         imageUrl: evento.imageUrl ?? null,
+        icon: evento.icon ?? null,
+        logType: evento.logType ?? "neutro",
         choices: temEscolhas ? evento.choices : null
     });
 
     if (temEscolhas && escolhaSelecionada) {
         escolhaSelecionada.effect?.();
+        const tipoLog = escolhaSelecionada.logType ?? "marco";
         adicionarLog(
             escolhaSelecionada.logText ?? `${evento.title}: ${escolhaSelecionada.label}`,
-            escolhaSelecionada.logType ?? "marco"
+            tipoLog
         );
+        tocarSom(tipoLog === "negativo" ? "negativo" : "positivo");
+    } else if (!temEscolhas) {
+        tocarSom(evento.logType === "negativo" ? "negativo" : "positivo");
     }
 
     if (evento.modifier && modifiersData[evento.modifier]) {
