@@ -106,14 +106,14 @@ Este documento organiza o desenvolvimento do **VidaSim** em etapas incrementais,
 **Objetivo:** Transformar a interface de protótipo em uma experiência desktop polida, clara e agradável.
 
 ### Tasks
-- [ ] **4.1 Sistema de Save / Load (Múltiplos Slots)**
+- [x] **4.1 Sistema de Save / Load (Múltiplos Slots)**
   - Garantir serialização 100% JSON do estado `game`.
   - Implementar salvamento automático e manual usando `Neutralino.storage` / `Neutralino.filesystem` (com fallback para `localStorage` no modo browser).
   - Tela inicial com: *Continuar*, *Nova Vida* e *Carregar Jogo*.
-- [ ] **4.2 Redesign da Interface e Layout Responsivo**
+- [x] **4.2 Redesign da Interface e Layout Responsivo**
   - Organizar a tela em layout moderno com painel lateral de perfil/atributos, área central de linha do tempo (`#log`) e abas inferiores/laterais: **Ações**, **Carreira**, **Relacionamentos**, **Bens**, **Atributos Detalhados**.
   - Adicionar tema claro/escuro e melhorar tipografia, contraste e feedback visual nas mudanças de status (ex.: indicadores `+10`, `-5` animados).
-- [ ] **4.3 Assets Visuais e Sonoros**
+- [x] **4.3 Assets Visuais e Sonoros**
   - Adicionar ícones para atributos, ações e modificadores.
   - Criar ilustrações/ícones para eventos (ou sistema de ícones por categoria com fallback limpo).
   - Efeitos sonoros sutis e opcionais (com botão de mudo) para avanço de ano, eventos positivos/negativos e conquistas.
