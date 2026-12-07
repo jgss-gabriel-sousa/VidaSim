@@ -5,6 +5,14 @@ import { isGamePaused, pauseGame, playGame } from "./gameTime.js";
 import { aplicarEnvelhecimentoAnual, verificarMorte } from "./lifecycle.js";
 import { criarNovoPersonagem, gerarNomeAleatorio, ORIGENS_PERSONAGEM } from "./personagem.js";
 import {
+    casarComParceiro,
+    conhecerAmigo,
+    conhecerParceiro,
+    interagirRelacionamento,
+    processarRelacionamentosAnual,
+    terFilho
+} from "./relationships.js";
+import {
     aposentarPersonagem,
     comprarBem,
     contratarCarreira,
@@ -120,6 +128,7 @@ function avancarAno() {
     }
 
     registrarLogs(aplicarEnvelhecimentoAnual(idadeAnterior, game.personagem.idade));
+    registrarLogs(processarRelacionamentosAnual());
     registrarLogs(processarEducacaoAnual());
     registrarLogs(processarCarreiraAnual());
     registrarLogs(processarEconomiaAnual());
@@ -163,6 +172,11 @@ function tratarCliquePainel(event) {
     else if (action === "vender-bem") res = venderBem(id);
     else if (action === "investir") res = investir(tipo, Number(valor));
     else if (action === "resgatar") res = resgatarInvestimento(tipo, "tudo");
+    else if (action === "conhecer-amigo") res = conhecerAmigo();
+    else if (action === "conhecer-parceiro") res = conhecerParceiro();
+    else if (action === "casar") res = casarComParceiro();
+    else if (action === "ter-filho") res = terFilho();
+    else if (action === "interagir-npc") res = interagirRelacionamento(id, tipo);
 
     if (res?.ok && res.log) {
         adicionarLog(res.log.texto, res.log.tipo);

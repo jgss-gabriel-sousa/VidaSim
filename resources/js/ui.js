@@ -3,10 +3,12 @@ import { activitiesData } from "./data/activitiesData.js";
 import { CURSOS_SUPERIORES } from "./data/educationData.js";
 import { careersData, NIVEIS_CARREIRA } from "./data/careersData.js";
 import { BENS_DISPONIVEIS, INVESTIMENTOS_CONFIG } from "./data/assetsData.js";
+import { ACOES_RELACIONAMENTO, PAPEIS_RELACIONAMENTO } from "./data/relationshipsData.js";
 import { modifiersData } from "./data/modifiersData.js";
 import { clamp } from "./funcs.js";
 import { isGamePaused } from "./gameTime.js";
 import { obterFaseDaVida, obterTextoEducacao, calcularArquetipo } from "./lifecycle.js";
+import { obterParceiroAtual } from "./relationships.js";
 import {
     calcularCustoDeVidaAnual,
     obterSalarioAtual,
@@ -50,6 +52,7 @@ export function updateUI() {
     renderPainelAtividades();
     renderPainelEducacao();
     renderPainelCarreira();
+    renderPainelRelacoes();
     renderPainelFinancas();
 }
 
@@ -345,6 +348,112 @@ function renderPainelCarreira() {
             card.appendChild(btn);
             container.appendChild(card);
         }
+    }
+}
+
+function renderPainelRelacoes() {
+    const container = document.getElementById("tab-relacoes");
+    if (!container) return;
+
+    const p = game.personagem;
+    const travado = isGamePaused() || game.encerrado;
+    const semAcao = p.acoesRestantes <= 0;
+    const parceiro = obterParceiroAtual();
+    container.innerHTML = "";
+
+    // Ações sociais globais
+    const socialCard = document.createElement("div");
+    socialCard.className = "panel-card";
+    socialCard.innerHTML = `
+        <div class="panel-card-header">
+            <span>Vida Social</span>
+            <span class="panel-card-meta">${p.relacionamentos.filter((r) => r.vivo).length} vínculo(s)</span>
+        </div>
+    `;
+
+    const socialRow = document.createElement("div");
+    socialRow.className = "panel-card-actions";
+
+    const btnAmigo = document.createElement("button");
+    btnAmigo.type = "button";
+    btnAmigo.className = "panel-action-btn";
+    btnAmigo.dataset.action = "conhecer-amigo";
+    const disAmigo = p.idade < 5 || semAcao;
+    btnAmigo.dataset.baseDisabled = String(disAmigo);
+    btnAmigo.disabled = travado || disAmigo;
+    btnAmigo.textContent = "Fazer Amigo (1 ação)";
+    socialRow.appendChild(btnAmigo);
+
+    if (!parceiro) {
+        const btnPar = document.createElement("button");
+        btnPar.type = "button";
+        btnPar.className = "panel-action-btn";
+        btnPar.dataset.action = "conhecer-parceiro";
+        const disPar = p.idade < 15 || semAcao;
+        btnPar.dataset.baseDisabled = String(disPar);
+        btnPar.disabled = travado || disPar;
+        btnPar.textContent = "Conhecer Alguém (1 ação)";
+        socialRow.appendChild(btnPar);
+    } else {
+        if (parceiro.papel === "parceiro") {
+            const btnCasar = document.createElement("button");
+            btnCasar.type = "button";
+            btnCasar.className = "panel-action-btn";
+            btnCasar.dataset.action = "casar";
+            const disCasar = p.idade < 18 || parceiro.afinidade < 75 || semAcao;
+            btnCasar.dataset.baseDisabled = String(disCasar);
+            btnCasar.disabled = travado || disCasar;
+            btnCasar.textContent = "Casar (Afin. 75+)";
+            socialRow.appendChild(btnCasar);
+        }
+
+        const btnFilho = document.createElement("button");
+        btnFilho.type = "button";
+        btnFilho.className = "panel-action-btn secondary";
+        btnFilho.dataset.action = "ter-filho";
+        const disFilho = p.idade < 18 || p.idade > 55 || semAcao;
+        btnFilho.dataset.baseDisabled = String(disFilho);
+        btnFilho.disabled = travado || disFilho;
+        btnFilho.textContent = "Ter Filho(a)";
+        socialRow.appendChild(btnFilho);
+    }
+
+    socialCard.appendChild(socialRow);
+    container.appendChild(socialCard);
+
+    const vivos = p.relacionamentos.filter((r) => r.vivo);
+    for (const npc of vivos) {
+        const papelLabel = PAPEIS_RELACIONAMENTO[npc.papel] ?? npc.papel;
+        const card = document.createElement("div");
+        card.className = "panel-card";
+        card.innerHTML = `
+            <div class="panel-card-header">
+                <span>${npc.nome}</span>
+                <span class="panel-card-meta">${papelLabel} · ${npc.idade}a</span>
+            </div>
+            <p class="panel-card-desc">Afinidade: <strong>${npc.afinidade}%</strong></p>
+        `;
+
+        const row = document.createElement("div");
+        row.className = "panel-card-actions";
+
+        for (const acao of ACOES_RELACIONAMENTO) {
+            const custo = p.idade < 18 && acao.custo > 0 ? 0 : acao.custo;
+            const dis = semAcao || p.dinheiro < custo;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = acao.id === "discutir" ? "panel-action-btn danger" : "panel-action-btn";
+            btn.dataset.action = "interagir-npc";
+            btn.dataset.id = npc.id;
+            btn.dataset.tipo = acao.id;
+            btn.dataset.baseDisabled = String(dis);
+            btn.disabled = travado || dis;
+            btn.textContent = custo > 0 ? `${acao.nome} (R$${custo})` : acao.nome;
+            row.appendChild(btn);
+        }
+
+        card.appendChild(row);
+        container.appendChild(card);
     }
 }
 
