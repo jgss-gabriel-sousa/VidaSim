@@ -1,0 +1,12 @@
+{
+  "name": "vidasim",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Simulador de vida desktop em português brasileiro construído com Neutralinojs e JavaScript Vanilla.",
+  "scripts": {
+    "test": "node --test tests/simulation.test.js",
+    "dev": "neu run",
+    "build": "neu build --release"
+  }
+}
