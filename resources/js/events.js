@@ -1,19 +1,27 @@
 import { rand } from "./funcs.js";
 import { game } from "./data/gameData.js";
 import { pauseGame, playGame } from "./gameTime.js";
-import { modifiersUI, updateUI } from "./ui.js";
+import { adicionarLog, modifiersUI, updateUI } from "./ui.js";
 import { eventsData } from "./data/eventsData.js";
 import { modifiersData } from "./data/modifiersData.js";
 import { showEventModal } from "./modal.js";
 
-export function checkEvents() {
-    newEvents();
-    runEvents();
-    updateModifiers();
-}
-
 const filaDeEventos = [];
 let eventoEmExecucao = false;
+let aoFinalizarFilaCallback = null;
+
+export function limparFilaDeEventos() {
+    filaDeEventos.length = 0;
+    eventoEmExecucao = false;
+    aoFinalizarFilaCallback = null;
+}
+
+export function checkEvents(onFinish = null) {
+    aoFinalizarFilaCallback = onFinish;
+    runEvents();
+    updateModifiers();
+    newEvents();
+}
 
 function newEvents() {
     for (const key in eventsData) {
@@ -38,6 +46,9 @@ async function exibirProximoEvento() {
         eventoEmExecucao = false;
         playGame();
         updateUI();
+        const cb = aoFinalizarFilaCallback;
+        aoFinalizarFilaCallback = null;
+        cb?.();
         return;
     }
 
@@ -49,6 +60,7 @@ async function exibirProximoEvento() {
 
     if (!temEscolhas) {
         evento.onTrigger?.();
+        adicionarLog(evento.logText ?? `${evento.title}: ${evento.message}`, evento.logType ?? "neutro");
     }
 
     const escolhaSelecionada = await showEventModal({
@@ -58,8 +70,12 @@ async function exibirProximoEvento() {
         choices: temEscolhas ? evento.choices : null
     });
 
-    if (temEscolhas && escolhaSelecionada?.effect) {
-        escolhaSelecionada.effect();
+    if (temEscolhas && escolhaSelecionada) {
+        escolhaSelecionada.effect?.();
+        adicionarLog(
+            escolhaSelecionada.logText ?? `${evento.title}: ${escolhaSelecionada.label}`,
+            escolhaSelecionada.logType ?? "marco"
+        );
     }
 
     if (evento.modifier && modifiersData[evento.modifier]) {
@@ -91,6 +107,7 @@ function updateModifiers() {
 
         if (game.modifiers[key] <= 0) {
             delete game.modifiers[key];
+            adicionarLog(`O efeito "${mod.name ?? key}" chegou ao fim.`, "neutro");
         }
     }
 

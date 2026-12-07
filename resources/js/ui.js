@@ -1,21 +1,134 @@
 import { game } from "./data/gameData.js";
+import { modifiersData } from "./data/modifiersData.js";
 import { clamp } from "./funcs.js";
+import { obterFaseDaVida, obterTextoEducacao, calcularArquetipo } from "./lifecycle.js";
 
 export function updateUI() {
-    atualizarLabel("nome", game.personagem.nome);
-    atualizarLabel("idade", game.personagem.idade);
-    atualizarLabel("dinheiro", game.personagem.dinheiro);
-    atualizarLabel("saude", game.personagem.saude);
-    atualizarLabel("felicidade", game.personagem.felicidade);
-    atualizarLabel("estresse", game.personagem.estresse);
+    const p = game.personagem;
 
-    atualizarBarra("saude", game.personagem.saude);
-    atualizarBarra("felicidade", game.personagem.felicidade);
-    atualizarBarra("estresse", game.personagem.estresse, "reversed");
+    atualizarLabel("nome", p.nome);
+    atualizarLabel("idade", p.idade);
+    atualizarLabel("fase-vida", obterFaseDaVida(p.idade).nome);
+    atualizarLabel("dinheiro", formatarMoeda(p.dinheiro));
+    atualizarLabel("saude", p.saude);
+    atualizarLabel("felicidade", p.felicidade);
+    atualizarLabel("estresse", p.estresse);
+
+    atualizarBarra("saude", p.saude);
+    atualizarBarra("felicidade", p.felicidade);
+    atualizarBarra("estresse", p.estresse, "reversed");
+
+    modifiersUI();
+}
+
+export function adicionarLog(texto, tipo = "neutro") {
+    if (!texto) return;
+
+    const entrada = {
+        idade: game.personagem.idade,
+        texto,
+        tipo
+    };
+
+    game.personagem.historicoEventos.push(entrada);
+    renderLog();
+}
+
+export function renderLog() {
+    const logContainer = document.getElementById("log");
+    if (!logContainer) return;
+
+    logContainer.innerHTML = "";
+    let ultimaIdade = null;
+
+    for (const item of game.personagem.historicoEventos) {
+        if (item.idade !== ultimaIdade) {
+            const divisor = document.createElement("div");
+            divisor.className = "log-age-header";
+            divisor.textContent = `— ${item.idade} ${item.idade === 1 ? "ano" : "anos"} —`;
+            logContainer.appendChild(divisor);
+            ultimaIdade = item.idade;
+        }
+
+        const p = document.createElement("p");
+        p.className = `log-entry log-${item.tipo || "neutro"}`;
+        p.textContent = item.texto;
+        logContainer.appendChild(p);
+    }
+
+    logContainer.scrollTop = logContainer.scrollHeight;
 }
 
 export function modifiersUI() {
-    // Será expandido na Etapa 1.3 para renderizar chips de modificadores ativos
+    const container = document.getElementById("modifiers-list");
+    if (!container) return;
+
+    container.innerHTML = "";
+    const ativos = Object.entries(game.modifiers);
+
+    if (ativos.length === 0) {
+        const vazio = document.createElement("span");
+        vazio.className = "modifier-empty";
+        vazio.textContent = "Nenhum modificador ativo";
+        container.appendChild(vazio);
+        return;
+    }
+
+    for (const [key, turnosRestantes] of ativos) {
+        const def = modifiersData[key];
+        const badge = document.createElement("span");
+        badge.className = "modifier-chip";
+        badge.title = def?.description ?? "Efeito temporário ativo";
+
+        const nome = def?.name ?? key;
+        const sufixo = turnosRestantes === 1 ? "ano" : "anos";
+        badge.textContent = `${nome} (${turnosRestantes} ${sufixo})`;
+
+        container.appendChild(badge);
+    }
+}
+
+export function exibirResumoDaVida() {
+    const p = game.personagem;
+
+    atualizarLabel("resumo-nome", p.nome);
+    atualizarLabel("resumo-causa", game.causaMorte ?? "Fim da jornada.");
+    atualizarLabel("resumo-idade", `${p.idade} ${p.idade === 1 ? "ano" : "anos"}`);
+    atualizarLabel("resumo-dinheiro", `R$ ${formatarMoeda(p.dinheiro)}`);
+    atualizarLabel("resumo-educacao", obterTextoEducacao(p.educacaoFormal));
+    atualizarLabel("resumo-arquetipo", calcularArquetipo(p));
+
+    const marcosEl = document.getElementById("resumo-marcos");
+    if (marcosEl) {
+        marcosEl.innerHTML = "";
+        const marcos = p.historicoEventos.filter((e) => e.tipo === "marco");
+        const listaExibir = marcos.length > 0 ? marcos : p.historicoEventos.slice(-5);
+
+        for (const item of listaExibir) {
+            const li = document.createElement("li");
+            li.textContent = `[${item.idade} anos] ${item.texto}`;
+            marcosEl.appendChild(li);
+        }
+    }
+
+    mostrarTela("gameover");
+}
+
+export function mostrarTela(tela) {
+    const telas = {
+        criacao: document.getElementById("creation-screen"),
+        jogo: document.getElementById("game-container"),
+        gameover: document.getElementById("gameover-screen")
+    };
+
+    for (const [chave, el] of Object.entries(telas)) {
+        if (!el) continue;
+        el.classList.toggle("hidden", chave !== tela);
+    }
+}
+
+function formatarMoeda(valor) {
+    return Number(valor || 0).toLocaleString("pt-BR");
 }
 
 function atualizarLabel(id, valor) {
