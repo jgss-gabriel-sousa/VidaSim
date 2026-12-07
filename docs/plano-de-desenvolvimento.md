@@ -65,17 +65,17 @@ Este documento organiza o desenvolvimento do **VidaSim** em etapas incrementais,
 **Objetivo:** Dar agência real ao jogador entre um ano e outro, indo além de eventos puramente aleatórios.
 
 ### Tasks
-- [ ] **2.1 Sistema de Energia / Pontos de Ação Anuais**
+- [x] **2.1 Sistema de Energia / Pontos de Ação Anuais**
   - Dar ao jogador um limite de ações por ano (ex.: 2 ou 3 ações/ano, ou barra de `energia` que recarrega ao avançar o ano).
-- [ ] **2.2 Catálogo de Atividades (`data/activitiesData.js`)**
+- [x] **2.2 Catálogo de Atividades (`data/activitiesData.js`)**
   - Criar ações desbloqueadas por idade/dinheiro: *Estudar*, *Fazer Academia*, *Descansar/Meditar*, *Sair com Amigos*, *Ir ao Médico*, *Apostar na Loteria* (conectando com o evento `loteria` já existente!), *Trabalhar Extra*.
-- [ ] **2.3 Sistema de Educação Formal**
+- [x] **2.3 Sistema de Educação Formal**
   - Progressão automática na infância/adolescência (Ensino Fundamental → Médio) com desempenho influenciado por `inteligencia`, `estresse` e ações de estudo.
   - Escolha de graduação/curso técnico/faculdade (áreas como Tecnologia, Medicina, Direito, Artes, Negócios) com custo, duração e impacto em carreiras.
-- [ ] **2.4 Sistema de Carreira e Empregos (`data/careersData.js`)**
+- [x] **2.4 Sistema de Carreira e Empregos (`data/careersData.js`)**
   - Criar catálogo de empregos com requisitos (idade, educação, atributos), salário anual, impacto de estresse e plano de carreira (Júnior → Pleno → Sênior → Diretor).
   - Ações de carreira: procurar emprego, pedir promoção, mudar de emprego, se aposentar.
-- [ ] **2.5 Economia Pessoal e Bens**
+- [x] **2.5 Economia Pessoal e Bens**
   - Custo de vida anual (moradia, alimentação) a partir da vida adulta.
   - Loja/Patrimônio básico (alugar/comprar casa, carro, reservas/investimentos com rendimento anual e risco).
 
