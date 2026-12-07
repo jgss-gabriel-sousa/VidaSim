@@ -1,7 +1,25 @@
+import { game } from "./data/gameData.js";
+
+let pausado = false;
+
+function sincronizarControles() {
+    const travado = pausado || game.encerrado;
+    const botoes = document.querySelectorAll("#actions button");
+    for (const btn of botoes) {
+        btn.disabled = travado;
+    }
+}
+
+export function isGamePaused() {
+    return pausado;
+}
+
 export function pauseGame() {
-    // Será expandido na Etapa 1.6 para travar controles da UI durante eventos
+    pausado = true;
+    sincronizarControles();
 }
 
 export function playGame() {
-    // Será expandido na Etapa 1.6 para destravar controles da UI
+    pausado = false;
+    sincronizarControles();
 }
