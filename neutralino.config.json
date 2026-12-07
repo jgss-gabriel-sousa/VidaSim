@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
-  "applicationId": "js.neutralino.sample",
+  "applicationId": "br.vidasim.app",
   "version": "1.0.0",
   "defaultMode": "window",
   "port": 0,
@@ -16,27 +16,16 @@
   "nativeAllowList": [
     "app.*",
     "os.*",
+    "storage.*",
     "debug.log"
   ],
-  "globalVariables": {
-    "TEST1": "Hello",
-    "TEST2": [
-      2,
-      4,
-      5
-    ],
-    "TEST3": {
-      "value1": 10,
-      "value2": {}
-    }
-  },
   "modes": {
     "window": {
       "title": "VidaSim",
-      "width": 800,
-      "height": 500,
-      "minWidth": 400,
-      "minHeight": 200,
+      "width": 960,
+      "height": 640,
+      "minWidth": 640,
+      "minHeight": 480,
       "center": true,
       "fullScreen": false,
       "alwaysOnTop": false,
@@ -46,12 +35,9 @@
       "maximize": false,
       "hidden": false,
       "resizable": true,
-      "exitProcessOnClose": false
+      "exitProcessOnClose": true
     },
     "browser": {
-      "globalVariables": {
-        "TEST": "Test value browser"
-      },
       "nativeBlockList": [
         "filesystem.*"
       ]

@@ -3,14 +3,20 @@ import { checkEvents } from "./events.js";
 import { hasFlag, removeFlag } from "./funcs.js";
 import { updateUI } from "./ui.js";
 
+function initNeutralino() {
+    if (typeof Neutralino === "undefined") return;
+
+    Neutralino.init();
+    Neutralino.events.on("windowClose", () => {
+        Neutralino.app.exit();
+    });
+}
+
 function avancarAno() {
     game.personagem.idade++;
     game.totalDias += 365;
 
-    //game.personagem.saude -= Math.floor(Math.random() * 10);
-    //game.personagem.estresse += Math.floor(Math.random() * 5);
-
-    if(hasFlag("empregoNovo")) {
+    if (hasFlag("empregoNovo")) {
         removeFlag("empregoNovo");
     }
 
@@ -18,7 +24,12 @@ function avancarAno() {
     checkEvents();
 }
 
-updateUI();
+initNeutralino();
+
 document.addEventListener("DOMContentLoaded", () => {
-    document.querySelector("button").addEventListener("click", avancarAno);
+    updateUI();
+    const btnAvancar = document.querySelector("#actions button");
+    if (btnAvancar) {
+        btnAvancar.addEventListener("click", avancarAno);
+    }
 });
