@@ -1,6 +1,6 @@
 import { criarNovoPersonagem, personagem } from "../personagem.js";
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export const game = {
     personagem: personagem,
@@ -39,7 +39,10 @@ export function serializarEstado() {
 }
 
 export function restaurarEstado(snapshot) {
-    const state = snapshot?.state ?? snapshot;
+    if (snapshot?.version !== SAVE_VERSION) {
+        return false;
+    }
+    const state = snapshot?.state;
     if (!state || !state.personagem || typeof state.personagem.nome !== "string") {
         return false;
     }

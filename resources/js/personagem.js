@@ -74,8 +74,14 @@ export function criarNovoPersonagem({
 
         // Variáveis do personagem
         dinheiro: 0,
-        acoesRestantes: 3,
-        maxAcoesAno: 3,
+
+        // Necessidades (v2.0)
+        energia: 100,
+        diversao: 75,
+        social: 75,
+        padraoVida: "simples",
+        confortoAtual: 55,
+        confortoEsperado: 45,
 
         // Atributos Base
         forca: clampInicial(base.forca),

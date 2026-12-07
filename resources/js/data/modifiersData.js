@@ -20,7 +20,7 @@ export const modifiersData = {
     },
     esgotado: {
         name: "Esgotado",
-        description: "Aumenta estresse e reduz saúde a cada ano.",
+        description: "Aumenta estresse, reduz saúde e limita a recuperação de energia.",
         duration: 2,
         effect: () => {
             modificarAtributo("estresse", 6);
@@ -34,6 +34,24 @@ export const modifiersData = {
         effect: () => {
             modificarAtributo("saude", 4);
             modificarAtributo("vitalidade", 2);
+        }
+    },
+    monotonia: {
+        name: "Monotonia",
+        description: "Falta de diversão reduz felicidade e aumenta o estresse a cada ano.",
+        duration: 2,
+        effect: () => {
+            modificarAtributo("felicidade", -6);
+            modificarAtributo("estresse", 4);
+        }
+    },
+    solidao: {
+        name: "Solidão",
+        description: "Isolamento social reduz felicidade e aumenta o estresse a cada ano.",
+        duration: 2,
+        effect: () => {
+            modificarAtributo("felicidade", -7);
+            modificarAtributo("estresse", 6);
         }
     }
 };
