@@ -2,22 +2,73 @@
 <html lang="pt-BR">
     <head>
         <meta charset="UTF-8">
-        <title>Vida Sim</title>
+        <title>VidaSim</title>
         <link rel="stylesheet" href="./styles/base.css">
     </head>
     <body>
-        <h1>Vida Sim</h1>
-        <div id="game-container">
+        <h1>VidaSim</h1>
+
+        <!-- Tela de Criação de Personagem -->
+        <section id="creation-screen" class="card-screen">
+            <h2>Nova Vida</h2>
+            <p class="subtitle">Defina quem você será nesta jornada.</p>
+
+            <div class="form-group">
+                <label for="input-nome">Nome</label>
+                <div class="input-row">
+                    <input id="input-nome" type="text" maxlength="40" placeholder="Digite um nome ou gere aleatório">
+                    <button id="btn-gerar-nome" type="button" class="btn-secondary">Aleatório</button>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="select-genero">Gênero / Pronomes</label>
+                    <select id="select-genero">
+                        <option value="masculino">Masculino (ele/dele)</option>
+                        <option value="feminino">Feminino (ela/dela)</option>
+                        <option value="neutro">Neutro (elu/delu)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="select-origem">Origem / Perfil</label>
+                    <select id="select-origem">
+                        <option value="equilibrado">Equilibrado</option>
+                        <option value="estudioso">Mente Curiosa</option>
+                        <option value="atletico">Energia de Sobra</option>
+                        <option value="carismatico">Alma Social</option>
+                    </select>
+                </div>
+            </div>
+
+            <p id="origem-descricao" class="origem-descricao"></p>
+
+            <div class="preview-box">
+                <div class="preview-header">
+                    <span>Atributos Iniciais</span>
+                    <button id="btn-rolar-atributos" type="button" class="btn-secondary btn-small">Rolar Atributos</button>
+                </div>
+                <div id="preview-atributos" class="preview-grid"></div>
+            </div>
+
+            <button id="btn-comecar-vida" type="button" class="btn-primary">Começar Vida</button>
+        </section>
+
+        <!-- Tela Principal do Jogo -->
+        <main id="game-container" class="hidden">
             <div id="main-container">
-                <p><strong>Nome:</strong> <span id="nome"></span></p>
-                <p><strong>Idade:</strong> <span id="idade"></span> anos</p>
-                <div id="log"></div>
+                <div class="profile-header">
+                    <p><strong>Nome:</strong> <span id="nome"></span></p>
+                    <p><strong>Idade:</strong> <span id="idade"></span> anos <span id="fase-vida" class="phase-badge"></span></p>
+                </div>
+                <div id="log" aria-live="polite"></div>
             </div>
 
             <div id="status">
                 <div class="status-item">
                     <label>Dinheiro:</label>
-                    <p>R$ <span id="dinheiro"></span></p>
+                    <p class="money-value">R$ <span id="dinheiro"></span></p>
                 </div>
 
                 <div class="status-item">
@@ -46,17 +97,52 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="modifiers-section">
+                    <h3>Modificadores Ativos</h3>
+                    <div id="modifiers-list" class="modifiers-list"></div>
+                </div>
             </div>
 
             <div id="actions">
-                <button>Avançar 1 ano</button>
+                <button id="btn-avancar" type="button" class="btn-primary">Avançar 1 ano</button>
+            </div>
+        </main>
 
-                <div id="decisao-container" style="display: none;">
-                    <p id="texto-decisao"></p>
-                    <div id="botoes-decisao"></div>
+        <!-- Tela de Fim de Vida / Resumo -->
+        <section id="gameover-screen" class="card-screen hidden">
+            <h2>Fim da Vida</h2>
+            <p class="resumo-subtitulo"><strong id="resumo-nome"></strong></p>
+            <p id="resumo-causa" class="resumo-causa"></p>
+
+            <div class="resumo-grid">
+                <div class="resumo-stat">
+                    <span>Idade Final</span>
+                    <strong id="resumo-idade"></strong>
+                </div>
+                <div class="resumo-stat">
+                    <span>Patrimônio</span>
+                    <strong id="resumo-dinheiro"></strong>
+                </div>
+                <div class="resumo-stat">
+                    <span>Educação</span>
+                    <strong id="resumo-educacao"></strong>
+                </div>
+                <div class="resumo-stat">
+                    <span>Arquétipo</span>
+                    <strong id="resumo-arquetipo"></strong>
                 </div>
             </div>
-        </div>
+
+            <div class="resumo-marcos-box">
+                <h3>Principais Marcos</h3>
+                <ul id="resumo-marcos"></ul>
+            </div>
+
+            <button id="btn-nova-vida" type="button" class="btn-primary">Iniciar Nova Vida</button>
+        </section>
+
+        <!-- Modal Nativo de Eventos -->
         <div id="event-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
             <div class="modal-card">
                 <img id="modal-image" class="modal-image hidden" alt="">
@@ -65,6 +151,7 @@
                 <div id="modal-actions" class="modal-actions"></div>
             </div>
         </div>
+
         <script src="./js/neutralino.js"></script>
         <script src="./js/app.js" type="module"></script>
     </body>
