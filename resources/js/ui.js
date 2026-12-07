@@ -8,9 +8,11 @@ import { modifiersData } from "./data/modifiersData.js";
 import { clamp } from "./funcs.js";
 import { isGamePaused } from "./gameTime.js";
 import { obterFaseDaVida, obterTextoEducacao, calcularArquetipo } from "./lifecycle.js";
-import { obterParceiroAtual } from "./relationships.js";
+import { PADROES_DE_VIDA, temEnergia } from "./needs.js";
+import { CUSTOS_ENERGIA_SOCIAL, obterParceiroAtual } from "./relationships.js";
 import {
     calcularCustoDeVidaAnual,
+    CUSTO_ENERGIA_PROMOCAO,
     obterSalarioAtual,
     verificarElegibilidadeCarreira,
     verificarElegibilidadeCurso
@@ -45,15 +47,21 @@ export function updateUI() {
 
     if (snapshotStatusAnterior) {
         mostrarDeltaStatus("dinheiro", p.dinheiro - snapshotStatusAnterior.dinheiro, false, true);
+        mostrarDeltaStatus("energia", p.energia - snapshotStatusAnterior.energia, false, false);
         mostrarDeltaStatus("saude", p.saude - snapshotStatusAnterior.saude, false, false);
         mostrarDeltaStatus("felicidade", p.felicidade - snapshotStatusAnterior.felicidade, false, false);
+        mostrarDeltaStatus("diversao", p.diversao - snapshotStatusAnterior.diversao, false, false);
+        mostrarDeltaStatus("social", p.social - snapshotStatusAnterior.social, false, false);
         mostrarDeltaStatus("estresse", p.estresse - snapshotStatusAnterior.estresse, true, false);
     }
 
     snapshotStatusAnterior = {
         dinheiro: p.dinheiro,
+        energia: p.energia,
         saude: p.saude,
         felicidade: p.felicidade,
+        diversao: p.diversao,
+        social: p.social,
         estresse: p.estresse
     };
 
@@ -71,19 +79,30 @@ export function updateUI() {
     );
 
     atualizarLabel("dinheiro", formatarMoeda(p.dinheiro));
-    atualizarLabel("acoes-restantes", p.acoesRestantes);
-    atualizarLabel("acoes-max", p.maxAcoesAno);
+    atualizarLabel("energia", p.energia);
     atualizarLabel("saude", p.saude);
     atualizarLabel("felicidade", p.felicidade);
+    atualizarLabel("diversao", p.diversao);
+    atualizarLabel("social", p.social);
     atualizarLabel("estresse", p.estresse);
+    atualizarLabel("conforto-atual", p.confortoAtual);
+    atualizarLabel("conforto-esperado", p.confortoEsperado);
+
+    const confortoEl = document.getElementById("conforto-indicador");
+    if (confortoEl) {
+        confortoEl.style.color = p.confortoAtual < p.confortoEsperado ? "var(--danger)" : "var(--primary)";
+    }
 
     atualizarLabel("stat-inteligencia", p.inteligencia);
     atualizarLabel("stat-carisma", p.carisma);
     atualizarLabel("stat-forca", p.forca);
     atualizarLabel("stat-vitalidade", p.vitalidade);
 
+    atualizarBarra("energia", p.energia);
     atualizarBarra("saude", p.saude);
     atualizarBarra("felicidade", p.felicidade);
+    atualizarBarra("diversao", p.diversao);
+    atualizarBarra("social", p.social);
     atualizarBarra("estresse", p.estresse, "reversed");
 
     modifiersUI();
@@ -173,18 +192,20 @@ function renderPainelAtividades() {
     for (const atv of activitiesData) {
         const disponivel = atv.disponivel();
         const custo = atv.custo();
+        const custoEnergia = atv.custoEnergia ?? 15;
         const podePagar = p.dinheiro >= custo;
-        const temAcao = p.acoesRestantes > 0;
-        const desabilitado = !disponivel || !podePagar || !temAcao;
+        const temEner = custoEnergia <= 0 || temEnergia(custoEnergia);
+        const desabilitado = !disponivel || !podePagar || !temEner;
 
         const card = document.createElement("div");
         card.className = "panel-card";
 
         const custoTexto = custo > 0 ? `R$ ${formatarMoeda(custo)}` : "Grátis";
+        const energiaTexto = custoEnergia > 0 ? `-${custoEnergia} ⚡` : "+⚡";
         card.innerHTML = `
             <div class="panel-card-header">
                 <span>${atv.nome}</span>
-                <span class="panel-card-meta">${custoTexto}</span>
+                <span class="panel-card-meta">${custoTexto} · ${energiaTexto}</span>
             </div>
             <p class="panel-card-desc">${atv.descricao}</p>
         `;
@@ -200,9 +221,11 @@ function renderPainelAtividades() {
             ? `Disponível aos ${atv.idadeMin}+ anos`
             : !podePagar
                 ? "Saldo insuficiente"
-                : !temAcao
-                    ? "Sem ações no ano"
-                    : "Realizar (1 ação)";
+                : !temEner
+                    ? `Precisa de ${custoEnergia}% energia`
+                    : custoEnergia > 0
+                        ? `Realizar (-${custoEnergia} ⚡)`
+                        : "Realizar (+⚡)";
 
         card.appendChild(btn);
         container.appendChild(card);
@@ -305,10 +328,10 @@ function renderPainelCarreira() {
         btnPromo.type = "button";
         btnPromo.className = "panel-action-btn";
         btnPromo.dataset.action = "promocao";
-        const promoDis = maxCargo || p.acoesRestantes <= 0;
+        const promoDis = maxCargo || !temEnergia(CUSTO_ENERGIA_PROMOCAO);
         btnPromo.dataset.baseDisabled = String(promoDis);
         btnPromo.disabled = travado || promoDis;
-        btnPromo.textContent = maxCargo ? "Cargo Máximo" : "Pedir Promoção (1 ação)";
+        btnPromo.textContent = maxCargo ? "Cargo Máximo" : `Pedir Promoção (-${CUSTO_ENERGIA_PROMOCAO} ⚡)`;
         actionsRow.appendChild(btnPromo);
 
         const btnDem = document.createElement("button");
@@ -396,7 +419,6 @@ function renderPainelRelacoes() {
 
     const p = game.personagem;
     const travado = isGamePaused() || game.encerrado;
-    const semAcao = p.acoesRestantes <= 0;
     const parceiro = obterParceiroAtual();
     container.innerHTML = "";
 
@@ -417,10 +439,10 @@ function renderPainelRelacoes() {
     btnAmigo.type = "button";
     btnAmigo.className = "panel-action-btn";
     btnAmigo.dataset.action = "conhecer-amigo";
-    const disAmigo = p.idade < 5 || semAcao;
+    const disAmigo = p.idade < 5 || !temEnergia(CUSTOS_ENERGIA_SOCIAL.conhecerAmigo);
     btnAmigo.dataset.baseDisabled = String(disAmigo);
     btnAmigo.disabled = travado || disAmigo;
-    btnAmigo.textContent = "Fazer Amigo (1 ação)";
+    btnAmigo.textContent = `Fazer Amigo (-${CUSTOS_ENERGIA_SOCIAL.conhecerAmigo} ⚡)`;
     socialRow.appendChild(btnAmigo);
 
     if (!parceiro) {
@@ -428,10 +450,10 @@ function renderPainelRelacoes() {
         btnPar.type = "button";
         btnPar.className = "panel-action-btn";
         btnPar.dataset.action = "conhecer-parceiro";
-        const disPar = p.idade < 15 || semAcao;
+        const disPar = p.idade < 15 || !temEnergia(CUSTOS_ENERGIA_SOCIAL.conhecerParceiro);
         btnPar.dataset.baseDisabled = String(disPar);
         btnPar.disabled = travado || disPar;
-        btnPar.textContent = "Conhecer Alguém (1 ação)";
+        btnPar.textContent = `Conhecer Alguém (-${CUSTOS_ENERGIA_SOCIAL.conhecerParceiro} ⚡)`;
         socialRow.appendChild(btnPar);
     } else {
         if (parceiro.papel === "parceiro") {
@@ -439,10 +461,10 @@ function renderPainelRelacoes() {
             btnCasar.type = "button";
             btnCasar.className = "panel-action-btn";
             btnCasar.dataset.action = "casar";
-            const disCasar = p.idade < 18 || parceiro.afinidade < 75 || semAcao;
+            const disCasar = p.idade < 18 || parceiro.afinidade < 75 || !temEnergia(CUSTOS_ENERGIA_SOCIAL.casar);
             btnCasar.dataset.baseDisabled = String(disCasar);
             btnCasar.disabled = travado || disCasar;
-            btnCasar.textContent = "Casar (Afin. 75+)";
+            btnCasar.textContent = `Casar (-${CUSTOS_ENERGIA_SOCIAL.casar} ⚡)`;
             socialRow.appendChild(btnCasar);
         }
 
@@ -450,10 +472,10 @@ function renderPainelRelacoes() {
         btnFilho.type = "button";
         btnFilho.className = "panel-action-btn secondary";
         btnFilho.dataset.action = "ter-filho";
-        const disFilho = p.idade < 18 || p.idade > 55 || semAcao;
+        const disFilho = p.idade < 18 || p.idade > 55 || !temEnergia(CUSTOS_ENERGIA_SOCIAL.terFilho);
         btnFilho.dataset.baseDisabled = String(disFilho);
         btnFilho.disabled = travado || disFilho;
-        btnFilho.textContent = "Ter Filho(a)";
+        btnFilho.textContent = `Ter Filho(a) (-${CUSTOS_ENERGIA_SOCIAL.terFilho} ⚡)`;
         socialRow.appendChild(btnFilho);
     }
 
@@ -478,7 +500,8 @@ function renderPainelRelacoes() {
 
         for (const acao of ACOES_RELACIONAMENTO) {
             const custo = p.idade < 18 && acao.custo > 0 ? 0 : acao.custo;
-            const dis = semAcao || p.dinheiro < custo;
+            const custoEner = acao.custoEnergia ?? 10;
+            const dis = !temEnergia(custoEner) || p.dinheiro < custo;
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = acao.id === "discutir" ? "panel-action-btn danger" : "panel-action-btn";
@@ -487,7 +510,7 @@ function renderPainelRelacoes() {
             btn.dataset.tipo = acao.id;
             btn.dataset.baseDisabled = String(dis);
             btn.disabled = travado || dis;
-            btn.textContent = custo > 0 ? `${acao.nome} (R$${custo})` : acao.nome;
+            btn.textContent = custo > 0 ? `${acao.nome} (R$${custo} · -${custoEner}⚡)` : `${acao.nome} (-${custoEner}⚡)`;
             row.appendChild(btn);
         }
 
@@ -519,6 +542,36 @@ function renderPainelFinancas() {
         </p>
     `;
     container.appendChild(resumo);
+
+    // Seletor de Padrão de Vida (Conforto)
+    const padraoCard = document.createElement("div");
+    padraoCard.className = "panel-card";
+    const padraoAtual = PADROES_DE_VIDA[p.padraoVida] ?? PADROES_DE_VIDA.simples;
+    padraoCard.innerHTML = `
+        <div class="panel-card-header">
+            <span>🛋️ Padrão de Vida: ${padraoAtual.nome}</span>
+            <span class="panel-card-meta">Conforto ${p.confortoAtual}% (mín. ${p.confortoEsperado}%)</span>
+        </div>
+        <p class="panel-card-desc">${p.idade < 18 ? "Ajustável a partir dos 18 anos." : "Reduzir o padrão de conforto exige adaptação gradual ao longo dos anos."}</p>
+    `;
+
+    const padraoRow = document.createElement("div");
+    padraoRow.className = "panel-card-actions";
+    for (const cfg of Object.values(PADROES_DE_VIDA)) {
+        const ativo = p.padraoVida === cfg.id;
+        const dis = p.idade < 18 || ativo;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = ativo ? "panel-action-btn secondary" : "panel-action-btn";
+        btn.dataset.action = "alterar-padrao";
+        btn.dataset.id = cfg.id;
+        btn.dataset.baseDisabled = String(dis);
+        btn.disabled = travado || dis;
+        btn.textContent = `${cfg.nome} (R$ ${formatarMoeda(cfg.custoAnualBase)})`;
+        padraoRow.appendChild(btn);
+    }
+    padraoCard.appendChild(padraoRow);
+    container.appendChild(padraoCard);
 
     const titInv = document.createElement("div");
     titInv.className = "panel-section-title";

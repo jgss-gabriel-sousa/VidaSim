@@ -9,6 +9,11 @@ import { checkEvents, limparFilaDeEventos } from "./events.js";
 import { hasFlag, removeFlag } from "./funcs.js";
 import { isGamePaused, pauseGame, playGame } from "./gameTime.js";
 import { aplicarEnvelhecimentoAnual, verificarMorte } from "./lifecycle.js";
+import {
+    alterarPadraoVida,
+    processarNecessidadesAnual,
+    recarregarEnergiaAnual
+} from "./needs.js";
 import { criarNovoPersonagem, gerarNomeAleatorio, ORIGENS_PERSONAGEM } from "./personagem.js";
 import {
     casarComParceiro,
@@ -39,7 +44,6 @@ import {
     processarCarreiraAnual,
     processarEconomiaAnual,
     processarEducacaoAnual,
-    recarregarAcoesAnuais,
     resgatarInvestimento,
     venderBem
 } from "./systems.js";
@@ -230,7 +234,7 @@ function avancarAno() {
     const idadeAnterior = game.personagem.idade;
     game.personagem.idade++;
     game.totalDias += 365;
-    recarregarAcoesAnuais();
+    recarregarEnergiaAnual();
 
     if (hasFlag("empregoNovo")) {
         removeFlag("empregoNovo");
@@ -241,6 +245,7 @@ function avancarAno() {
     registrarLogs(processarEducacaoAnual());
     registrarLogs(processarCarreiraAnual());
     registrarLogs(processarEconomiaAnual());
+    registrarLogs(processarNecessidadesAnual());
 
     updateUI();
 
@@ -284,6 +289,7 @@ function tratarCliquePainel(event) {
     else if (action === "vender-bem") res = venderBem(id);
     else if (action === "investir") res = investir(tipo, Number(valor));
     else if (action === "resgatar") res = resgatarInvestimento(tipo, "tudo");
+    else if (action === "alterar-padrao") res = alterarPadraoVida(id);
     else if (action === "conhecer-amigo") res = conhecerAmigo();
     else if (action === "conhecer-parceiro") res = conhecerParceiro();
     else if (action === "casar") res = casarComParceiro();
@@ -292,6 +298,9 @@ function tratarCliquePainel(event) {
 
     if (res?.ok && res.log) {
         adicionarLog(res.log.texto, res.log.tipo);
+        if (Array.isArray(res.extraLogs) && res.extraLogs.length > 0) {
+            registrarLogs(res.extraLogs);
+        }
         tocarSom(res.log.tipo === "negativo" ? "negativo" : res.log.tipo === "marco" ? "marco" : "clique");
         updateUI();
         if (!verificarFimDeVida()) {

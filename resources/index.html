@@ -4,6 +4,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>VidaSim</title>
+        <link rel="icon" type="image/png" href="./icons/appIcon.png">
         <link rel="stylesheet" href="./styles/base.css">
     </head>
     <body>
@@ -105,9 +106,16 @@
                     </div>
                 </div>
 
-                <div class="status-item">
-                    <label>⚡ Ações/Ano</label>
-                    <p class="actions-counter"><span id="acoes-restantes"></span> / <span id="acoes-max"></span></p>
+                <div class="status-item" data-stat="energia">
+                    <label>⚡ Energia</label>
+                    <div class="stat-value-wrap">
+                        <div class="progress-bar">
+                            <div class="progress" id="progress-bar-energia">
+                                <p><span id="energia"></span>%</p>
+                            </div>
+                        </div>
+                        <span class="stat-delta-slot" id="delta-energia"></span>
+                    </div>
                 </div>
 
                 <div class="status-item" data-stat="saude">
@@ -134,6 +142,30 @@
                     </div>
                 </div>
 
+                <div class="status-item" data-stat="diversao">
+                    <label>🎮 Diversão</label>
+                    <div class="stat-value-wrap">
+                        <div class="progress-bar">
+                            <div class="progress" id="progress-bar-diversao">
+                                <p><span id="diversao"></span>%</p>
+                            </div>
+                        </div>
+                        <span class="stat-delta-slot" id="delta-diversao"></span>
+                    </div>
+                </div>
+
+                <div class="status-item" data-stat="social">
+                    <label>🗣️ Social</label>
+                    <div class="stat-value-wrap">
+                        <div class="progress-bar">
+                            <div class="progress" id="progress-bar-social">
+                                <p><span id="social"></span>%</p>
+                            </div>
+                        </div>
+                        <span class="stat-delta-slot" id="delta-social"></span>
+                    </div>
+                </div>
+
                 <div class="status-item" data-stat="estresse">
                     <label>😰 Estresse</label>
                     <div class="stat-value-wrap">
@@ -144,6 +176,13 @@
                         </div>
                         <span class="stat-delta-slot" id="delta-estresse"></span>
                     </div>
+                </div>
+
+                <div class="status-item">
+                    <label>🛋️ Conforto</label>
+                    <p class="actions-counter" id="conforto-indicador" title="Conforto Atual / Padrão Esperado">
+                        <span id="conforto-atual"></span>% / <span id="conforto-esperado"></span>%
+                    </p>
                 </div>
 
                 <div class="mini-stats">
