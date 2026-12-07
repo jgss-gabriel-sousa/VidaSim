@@ -87,14 +87,14 @@ Este documento organiza o desenvolvimento do **VidaSim** em etapas incrementais,
 **Objetivo:** Tornar cada vida única através de vínculos com NPCs e eventos encadeados baseados na personalidade do personagem.
 
 ### Tasks
-- [ ] **3.1 Sistema de Relacionamentos (`data/relationshipsData.js`)**
+- [x] **3.1 Sistema de Relacionamentos (`data/relationshipsData.js`)**
   - Gerar família inicial (pais/irmãos) com nome, idade e nível de afinidade (`0..100`).
   - Permitir conhecer amigos, parceiros amorosos, casar e ter filhos.
   - Ações de relacionamento: conversar, dar presente, passar tempo junto, discutir/afastar.
-- [ ] **3.2 Expansão do Pool de Eventos por Fase da Vida**
+- [x] **3.2 Expansão do Pool de Eventos por Fase da Vida**
   - Organizar `eventsData.js` em módulos ou categorias (`infancia`, `adolescencia`, `adulto`, `idoso`, `trabalho`, `saude`, `relacionamento`).
   - Criar pelo menos 40–60 eventos variados com escolhas significativas e consequências de curto e longo prazo.
-- [ ] **3.3 Uso efetivo dos Atributos Ocultos e Cadeias Narrativas**
+- [x] **3.3 Uso efetivo dos Atributos Ocultos e Cadeias Narrativas**
   - Integrar `ambicao`, `etica`, `rebeldia`, `fama`, `carisma`, `sabedoria` e `resiliencia` nas condições e probabilidades de sucesso de eventos.
   - Criar cadeias de eventos conectadas via `flags` (ex.: decisões na adolescência refletindo em oportunidades ou consequências na vida adulta).
 
