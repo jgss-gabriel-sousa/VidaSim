@@ -23,16 +23,33 @@ export function checkEvents(onFinish = null) {
     newEvents();
 }
 
+const MAX_EVENTOS_POR_ANO = 2;
+
+function embaralhar(lista) {
+    const copia = [...lista];
+    for (let i = copia.length - 1; i > 0; i--) {
+        const j = rand(0, i);
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+}
+
 function newEvents() {
-    for (const key in eventsData) {
+    const chaves = embaralhar(Object.keys(eventsData));
+    let adicionados = 0;
+
+    for (const key of chaves) {
+        if (adicionados >= MAX_EVENTOS_POR_ANO) break;
+
         const evt = eventsData[key];
         const rareness = typeof evt.rareness === "number" ? evt.rareness : 0;
 
-        if (rand(0, rareness) === 0) {
-            if (evt.modifier && game.modifiers[evt.modifier]) continue;
-            if (evt.condition && !evt.condition()) continue;
+        if (evt.modifier && game.modifiers[evt.modifier]) continue;
+        if (evt.condition && !evt.condition()) continue;
 
+        if (rand(0, rareness) === 0) {
             filaDeEventos.push({ key, evento: evt });
+            adicionados++;
         }
     }
 
