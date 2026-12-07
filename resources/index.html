@@ -2,14 +2,42 @@
 <html lang="pt-BR">
     <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>VidaSim</title>
         <link rel="stylesheet" href="./styles/base.css">
     </head>
     <body>
-        <h1>VidaSim</h1>
+        <header id="app-header">
+            <div class="header-brand">
+                <span class="brand-icon" aria-hidden="true">🌱</span>
+                <h1>VidaSim</h1>
+            </div>
+            <div class="header-controls">
+                <button id="btn-header-inicio" type="button" class="btn-secondary btn-small hidden">Início</button>
+                <button id="btn-header-salvar" type="button" class="btn-secondary btn-small hidden">💾 Salvar</button>
+                <button id="btn-toggle-som" type="button" class="btn-secondary btn-small" title="Alternar efeitos sonoros">🔊 Som</button>
+                <button id="btn-toggle-tema" type="button" class="btn-secondary btn-small" title="Alternar tema claro/escuro">🌙 Escuro</button>
+            </div>
+        </header>
+
+        <!-- Tela Inicial -->
+        <section id="home-screen" class="card-screen">
+            <h2>Bem-vindo ao VidaSim</h2>
+            <p class="subtitle">Viva uma vida inteira de escolhas, carreiras, relacionamentos e histórias únicas.</p>
+
+            <div class="home-actions">
+                <button id="btn-continuar" type="button" class="btn-primary" disabled>▶ Continuar Última Vida</button>
+                <button id="btn-home-nova-vida" type="button" class="btn-secondary">✨ Iniciar Nova Vida</button>
+            </div>
+
+            <div class="slots-section">
+                <h3>Slots Salvos</h3>
+                <div id="home-slots-list" class="slots-list"></div>
+            </div>
+        </section>
 
         <!-- Tela de Criação de Personagem -->
-        <section id="creation-screen" class="card-screen">
+        <section id="creation-screen" class="card-screen hidden">
             <h2>Nova Vida</h2>
             <p class="subtitle">Defina quem você será nesta jornada.</p>
 
@@ -47,7 +75,7 @@
             <div class="preview-box">
                 <div class="preview-header">
                     <span>Atributos Iniciais</span>
-                    <button id="btn-rolar-atributos" type="button" class="btn-secondary btn-small">Rolar Atributos</button>
+                    <button id="btn-rolar-atributos" type="button" class="btn-secondary btn-small">🎲 Rolar Atributos</button>
                 </div>
                 <div id="preview-atributos" class="preview-grid"></div>
             </div>
@@ -57,78 +85,95 @@
 
         <!-- Tela Principal do Jogo -->
         <main id="game-container" class="hidden">
-            <div id="main-container">
-                <div class="profile-header">
-                    <p><strong>Nome:</strong> <span id="nome"></span></p>
-                    <p><strong>Idade:</strong> <span id="idade"></span> anos <span id="fase-vida" class="phase-badge"></span></p>
-                    <p class="profile-sub">
-                        <strong>Formação:</strong> <span id="educacao-resumo"></span> ·
-                        <strong>Carreira:</strong> <span id="carreira-resumo"></span>
-                    </p>
-                </div>
-                <div id="log" aria-live="polite"></div>
-            </div>
-
-            <div id="status">
-                <div class="status-item">
-                    <label>Dinheiro:</label>
-                    <p class="money-value">R$ <span id="dinheiro"></span></p>
+            <aside id="status">
+                <div class="profile-card">
+                    <div class="profile-name-row">
+                        <strong id="nome"></strong>
+                        <span id="fase-vida" class="phase-badge"></span>
+                    </div>
+                    <p class="profile-age"><span id="idade"></span> anos</p>
+                    <p class="profile-sub">🎓 <span id="educacao-resumo"></span></p>
+                    <p class="profile-sub">💼 <span id="carreira-resumo"></span></p>
                 </div>
 
+                <div class="status-item" data-stat="dinheiro">
+                    <label>💰 Dinheiro</label>
+                    <div class="stat-value-wrap">
+                        <p class="money-value">R$ <span id="dinheiro"></span></p>
+                        <span class="stat-delta-slot" id="delta-dinheiro"></span>
+                    </div>
+                </div>
+
                 <div class="status-item">
-                    <label>Ações/Ano:</label>
+                    <label>⚡ Ações/Ano</label>
                     <p class="actions-counter"><span id="acoes-restantes"></span> / <span id="acoes-max"></span></p>
                 </div>
 
-                <div class="status-item">
-                    <label>Saúde:</label>
-                    <div class="progress-bar">
-                        <div class="progress" id="progress-bar-saude">
-                            <p><span id="saude"></span>%</p>
+                <div class="status-item" data-stat="saude">
+                    <label>❤️ Saúde</label>
+                    <div class="stat-value-wrap">
+                        <div class="progress-bar">
+                            <div class="progress" id="progress-bar-saude">
+                                <p><span id="saude"></span>%</p>
+                            </div>
                         </div>
+                        <span class="stat-delta-slot" id="delta-saude"></span>
                     </div>
                 </div>
 
-                <div class="status-item">
-                    <label>Felicidade:</label>
-                    <div class="progress-bar">
-                        <div class="progress" id="progress-bar-felicidade">
-                            <p><span id="felicidade"></span>%</p>
+                <div class="status-item" data-stat="felicidade">
+                    <label>😊 Felicidade</label>
+                    <div class="stat-value-wrap">
+                        <div class="progress-bar">
+                            <div class="progress" id="progress-bar-felicidade">
+                                <p><span id="felicidade"></span>%</p>
+                            </div>
                         </div>
+                        <span class="stat-delta-slot" id="delta-felicidade"></span>
                     </div>
                 </div>
 
-                <div class="status-item">
-                    <label>Estresse:</label>
-                    <div class="progress-bar">
-                        <div class="progress" id="progress-bar-estresse">
-                            <p><span id="estresse"></span>%</p>
+                <div class="status-item" data-stat="estresse">
+                    <label>😰 Estresse</label>
+                    <div class="stat-value-wrap">
+                        <div class="progress-bar">
+                            <div class="progress" id="progress-bar-estresse">
+                                <p><span id="estresse"></span>%</p>
+                            </div>
                         </div>
+                        <span class="stat-delta-slot" id="delta-estresse"></span>
                     </div>
                 </div>
 
                 <div class="mini-stats">
-                    <span>INT <strong id="stat-inteligencia"></strong></span>
-                    <span>CAR <strong id="stat-carisma"></strong></span>
-                    <span>FOR <strong id="stat-forca"></strong></span>
-                    <span>VIT <strong id="stat-vitalidade"></strong></span>
+                    <span>🧠 INT <strong id="stat-inteligencia"></strong></span>
+                    <span>💬 CAR <strong id="stat-carisma"></strong></span>
+                    <span>💪 FOR <strong id="stat-forca"></strong></span>
+                    <span>🛡️ VIT <strong id="stat-vitalidade"></strong></span>
                 </div>
 
                 <div class="modifiers-section">
                     <h3>Modificadores Ativos</h3>
                     <div id="modifiers-list" class="modifiers-list"></div>
                 </div>
-            </div>
+            </aside>
 
-            <div id="actions">
-                <button id="btn-avancar" type="button" class="btn-primary">Avançar 1 ano</button>
+            <section id="main-container">
+                <div class="timeline-header">
+                    <h2>Linha do Tempo</h2>
+                    <button id="btn-avancar" type="button" class="btn-primary">Avançar 1 ano ⏭</button>
+                </div>
+                <div id="log" aria-live="polite"></div>
+            </section>
 
+            <section id="actions">
                 <div class="tabs-bar" role="tablist">
-                    <button type="button" class="tab-btn active" data-tab="atividades">Atividades</button>
-                    <button type="button" class="tab-btn" data-tab="educacao">Educação</button>
-                    <button type="button" class="tab-btn" data-tab="carreira">Carreira</button>
-                    <button type="button" class="tab-btn" data-tab="relacoes">Relações</button>
-                    <button type="button" class="tab-btn" data-tab="financas">Finanças</button>
+                    <button type="button" class="tab-btn active" data-tab="atividades">⚡ Ações</button>
+                    <button type="button" class="tab-btn" data-tab="educacao">🎓 Estudo</button>
+                    <button type="button" class="tab-btn" data-tab="carreira">💼 Carreira</button>
+                    <button type="button" class="tab-btn" data-tab="relacoes">❤️ Relações</button>
+                    <button type="button" class="tab-btn" data-tab="financas">💰 Bens</button>
+                    <button type="button" class="tab-btn" data-tab="atributos">📊 Perfil</button>
                 </div>
 
                 <div id="tab-atividades" class="tab-panel"></div>
@@ -136,7 +181,8 @@
                 <div id="tab-carreira" class="tab-panel hidden"></div>
                 <div id="tab-relacoes" class="tab-panel hidden"></div>
                 <div id="tab-financas" class="tab-panel hidden"></div>
-            </div>
+                <div id="tab-atributos" class="tab-panel hidden"></div>
+            </section>
         </main>
 
         <!-- Tela de Fim de Vida / Resumo -->
@@ -175,10 +221,20 @@
         <!-- Modal Nativo de Eventos -->
         <div id="event-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
             <div class="modal-card">
+                <div id="modal-icon" class="modal-icon hidden" aria-hidden="true"></div>
                 <img id="modal-image" class="modal-image hidden" alt="">
                 <h2 id="modal-title"></h2>
                 <p id="modal-message"></p>
                 <div id="modal-actions" class="modal-actions"></div>
+            </div>
+        </div>
+
+        <!-- Modal de Salvar / Carregar Slots -->
+        <div id="save-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+            <div class="modal-card modal-slots">
+                <h2 id="save-modal-title">Gerenciar Saves</h2>
+                <div id="modal-slots-list" class="slots-list"></div>
+                <button id="btn-fechar-save-modal" type="button" class="btn-secondary">Fechar</button>
             </div>
         </div>
 

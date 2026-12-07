@@ -1,3 +1,4 @@
+import { isSomAtivo, setSomAtivo, tocarSom } from "./audio.js";
 import { game, resetGame } from "./data/gameData.js";
 import { checkEvents, limparFilaDeEventos } from "./events.js";
 import { hasFlag, removeFlag } from "./funcs.js";
@@ -12,6 +13,15 @@ import {
     processarRelacionamentosAnual,
     terFilho
 } from "./relationships.js";
+import {
+    carregarDoSlot,
+    carregarPreferencias,
+    listarSlots,
+    obterUltimoSaveId,
+    removerSlot,
+    salvarNoSlot,
+    salvarPreferencias
+} from "./storage.js";
 import {
     aposentarPersonagem,
     comprarBem,
@@ -28,9 +38,20 @@ import {
     resgatarInvestimento,
     venderBem
 } from "./systems.js";
-import { adicionarLog, exibirResumoDaVida, mostrarTela, renderLog, updateUI } from "./ui.js";
+import {
+    adicionarLog,
+    aplicarTema,
+    atualizarBotaoSom,
+    exibirResumoDaVida,
+    mostrarTela,
+    renderListaSlots,
+    renderLog,
+    resetarTrackingStatus,
+    updateUI
+} from "./ui.js";
 
 let previewPersonagem = null;
+let temaAtual = "claro";
 
 function initNeutralino() {
     if (typeof Neutralino === "undefined") return;
@@ -39,6 +60,39 @@ function initNeutralino() {
     Neutralino.events.on("windowClose", () => {
         Neutralino.app.exit();
     });
+}
+
+async function inicializarPreferencias() {
+    const prefs = await carregarPreferencias();
+    temaAtual = prefs.tema === "escuro" ? "escuro" : "claro";
+    setSomAtivo(prefs.somAtivo !== false);
+    aplicarTema(temaAtual);
+    atualizarBotaoSom(isSomAtivo());
+}
+
+async function abrirTelaInicial() {
+    const slots = await listarSlots();
+    const ultimoId = await obterUltimoSaveId();
+
+    const btnContinuar = document.getElementById("btn-continuar");
+    if (btnContinuar) {
+        btnContinuar.disabled = !ultimoId;
+        btnContinuar.dataset.slotId = ultimoId ?? "";
+    }
+
+    renderListaSlots(document.getElementById("home-slots-list"), slots, "carregar");
+    mostrarTela("inicio");
+}
+
+async function abrirModalSaves() {
+    const backdrop = document.getElementById("save-modal-backdrop");
+    const slots = await listarSlots();
+    renderListaSlots(document.getElementById("modal-slots-list"), slots, "salvar");
+    backdrop?.classList.remove("hidden");
+}
+
+function fecharModalSaves() {
+    document.getElementById("save-modal-backdrop")?.classList.add("hidden");
 }
 
 function atualizarPreviewCriacao() {
@@ -72,12 +126,13 @@ function atualizarPreviewCriacao() {
     }
 }
 
-function iniciarNovaVida() {
+async function iniciarNovaVida() {
     const nomeInput = document.getElementById("input-nome");
     const genero = document.getElementById("select-genero")?.value ?? "masculino";
     const origem = document.getElementById("select-origem")?.value ?? "equilibrado";
 
     limparFilaDeEventos();
+    resetarTrackingStatus();
     resetGame({
         nome: nomeInput?.value ?? "",
         genero,
@@ -92,6 +147,31 @@ function iniciarNovaVida() {
     updateUI();
     renderLog();
     mostrarTela("jogo");
+    tocarSom("marco");
+    await salvarNoSlot("autosave");
+}
+
+async function carregarVidaDoSlot(slotId) {
+    if (!slotId) return;
+    const res = await carregarDoSlot(slotId);
+    if (!res.ok) return;
+
+    limparFilaDeEventos();
+    resetarTrackingStatus();
+    fecharModalSaves();
+
+    if (game.encerrado) {
+        pauseGame();
+        updateUI();
+        renderLog();
+        exibirResumoDaVida();
+    } else {
+        playGame();
+        updateUI();
+        renderLog();
+        mostrarTela("jogo");
+    }
+    tocarSom("positivo");
 }
 
 function verificarFimDeVida() {
@@ -106,6 +186,8 @@ function verificarFimDeVida() {
     adicionarLog(`Fim da vida aos ${game.personagem.idade} anos. ${resultado.causa}`, "negativo");
     updateUI();
     exibirResumoDaVida();
+    tocarSom("negativo");
+    salvarNoSlot("autosave");
     return true;
 }
 
@@ -118,6 +200,7 @@ function registrarLogs(lista) {
 function avancarAno() {
     if (isGamePaused() || game.encerrado) return;
 
+    tocarSom("ano");
     const idadeAnterior = game.personagem.idade;
     game.personagem.idade++;
     game.totalDias += 365;
@@ -138,7 +221,9 @@ function avancarAno() {
     if (verificarFimDeVida()) return;
 
     checkEvents(() => {
-        verificarFimDeVida();
+        if (!verificarFimDeVida()) {
+            salvarNoSlot("autosave");
+        }
     });
 }
 
@@ -180,8 +265,36 @@ function tratarCliquePainel(event) {
 
     if (res?.ok && res.log) {
         adicionarLog(res.log.texto, res.log.tipo);
+        tocarSom(res.log.tipo === "negativo" ? "negativo" : res.log.tipo === "marco" ? "marco" : "clique");
         updateUI();
-        verificarFimDeVida();
+        if (!verificarFimDeVida()) {
+            salvarNoSlot("autosave");
+        }
+    }
+}
+
+async function tratarAcaoSlot(event, origem) {
+    const btn = event.target.closest("[data-slot-action]");
+    if (!btn) return;
+
+    const acao = btn.dataset.slotAction;
+    const slotId = btn.dataset.slotId;
+
+    if (acao === "salvar") {
+        await salvarNoSlot(slotId);
+        tocarSom("positivo");
+        adicionarLog(`Progresso salvo no ${slotId.toUpperCase()}.`, "neutro");
+        await abrirModalSaves();
+    } else if (acao === "carregar") {
+        await carregarVidaDoSlot(slotId);
+    } else if (acao === "apagar") {
+        await removerSlot(slotId);
+        tocarSom("clique");
+        if (origem === "modal") {
+            await abrirModalSaves();
+        } else {
+            await abrirTelaInicial();
+        }
     }
 }
 
@@ -197,18 +310,42 @@ function abrirTelaCriacao() {
 
 initNeutralino();
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    await inicializarPreferencias();
+
     const inputNome = document.getElementById("input-nome");
     const selectGenero = document.getElementById("select-genero");
     const selectOrigem = document.getElementById("select-origem");
-    const btnGerarNome = document.getElementById("btn-gerar-nome");
-    const btnRolarAtributos = document.getElementById("btn-rolar-atributos");
-    const btnComecarVida = document.getElementById("btn-comecar-vida");
-    const btnAvancar = document.getElementById("btn-avancar");
-    const btnNovaVida = document.getElementById("btn-nova-vida");
-    const actionsContainer = document.getElementById("actions");
 
-    btnGerarNome?.addEventListener("click", () => {
+    document.getElementById("btn-toggle-tema")?.addEventListener("click", async () => {
+        temaAtual = temaAtual === "escuro" ? "claro" : "escuro";
+        aplicarTema(temaAtual);
+        await salvarPreferencias({ tema: temaAtual });
+        tocarSom("clique");
+    });
+
+    document.getElementById("btn-toggle-som")?.addEventListener("click", async () => {
+        const novoEstado = !isSomAtivo();
+        setSomAtivo(novoEstado);
+        atualizarBotaoSom(novoEstado);
+        await salvarPreferencias({ somAtivo: novoEstado });
+        if (novoEstado) tocarSom("clique");
+    });
+
+    document.getElementById("btn-header-inicio")?.addEventListener("click", abrirTelaInicial);
+    document.getElementById("btn-header-salvar")?.addEventListener("click", abrirModalSaves);
+    document.getElementById("btn-fechar-save-modal")?.addEventListener("click", fecharModalSaves);
+
+    document.getElementById("btn-continuar")?.addEventListener("click", (e) => {
+        const slotId = e.currentTarget.dataset.slotId;
+        carregarVidaDoSlot(slotId);
+    });
+    document.getElementById("btn-home-nova-vida")?.addEventListener("click", abrirTelaCriacao);
+
+    document.getElementById("home-slots-list")?.addEventListener("click", (e) => tratarAcaoSlot(e, "home"));
+    document.getElementById("modal-slots-list")?.addEventListener("click", (e) => tratarAcaoSlot(e, "modal"));
+
+    document.getElementById("btn-gerar-nome")?.addEventListener("click", () => {
         if (inputNome) {
             inputNome.value = gerarNomeAleatorio(selectGenero?.value ?? "masculino");
         }
@@ -221,19 +358,20 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     selectOrigem?.addEventListener("change", atualizarPreviewCriacao);
-    btnRolarAtributos?.addEventListener("click", atualizarPreviewCriacao);
-    btnComecarVida?.addEventListener("click", iniciarNovaVida);
-    btnAvancar?.addEventListener("click", avancarAno);
-    btnNovaVida?.addEventListener("click", abrirTelaCriacao);
+    document.getElementById("btn-rolar-atributos")?.addEventListener("click", atualizarPreviewCriacao);
+    document.getElementById("btn-comecar-vida")?.addEventListener("click", iniciarNovaVida);
+    document.getElementById("btn-avancar")?.addEventListener("click", avancarAno);
+    document.getElementById("btn-nova-vida")?.addEventListener("click", abrirTelaCriacao);
 
-    actionsContainer?.addEventListener("click", (event) => {
+    document.getElementById("actions")?.addEventListener("click", (event) => {
         const tabBtn = event.target.closest(".tab-btn");
         if (tabBtn) {
             selecionarAba(tabBtn.dataset.tab);
+            tocarSom("clique");
             return;
         }
         tratarCliquePainel(event);
     });
 
-    abrirTelaCriacao();
+    await abrirTelaInicial();
 });

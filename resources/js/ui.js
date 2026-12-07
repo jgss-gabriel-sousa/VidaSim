@@ -16,8 +16,46 @@ import {
     verificarElegibilidadeCurso
 } from "./systems.js";
 
+let snapshotStatusAnterior = null;
+
+export function resetarTrackingStatus() {
+    snapshotStatusAnterior = null;
+}
+
+function mostrarDeltaStatus(campo, delta, invertido = false, moeda = false) {
+    if (!delta || typeof document === "undefined") return;
+    const slot = document.getElementById(`delta-${campo}`);
+    if (!slot) return;
+
+    const positivo = invertido ? delta < 0 : delta > 0;
+    const sinal = delta > 0 ? "+" : "-";
+    const textoValor = moeda
+        ? `R$ ${formatarMoeda(Math.abs(delta))}`
+        : `${Math.abs(delta)}`;
+
+    slot.innerHTML = "";
+    const span = document.createElement("span");
+    span.className = `delta-pop ${positivo ? "delta-up" : "delta-down"}`;
+    span.textContent = `${sinal}${textoValor}`;
+    slot.appendChild(span);
+}
+
 export function updateUI() {
     const p = game.personagem;
+
+    if (snapshotStatusAnterior) {
+        mostrarDeltaStatus("dinheiro", p.dinheiro - snapshotStatusAnterior.dinheiro, false, true);
+        mostrarDeltaStatus("saude", p.saude - snapshotStatusAnterior.saude, false, false);
+        mostrarDeltaStatus("felicidade", p.felicidade - snapshotStatusAnterior.felicidade, false, false);
+        mostrarDeltaStatus("estresse", p.estresse - snapshotStatusAnterior.estresse, true, false);
+    }
+
+    snapshotStatusAnterior = {
+        dinheiro: p.dinheiro,
+        saude: p.saude,
+        felicidade: p.felicidade,
+        estresse: p.estresse
+    };
 
     atualizarLabel("nome", p.nome);
     atualizarLabel("idade", p.idade);
@@ -54,6 +92,7 @@ export function updateUI() {
     renderPainelCarreira();
     renderPainelRelacoes();
     renderPainelFinancas();
+    renderPainelAtributos();
 }
 
 export function adicionarLog(texto, tipo = "neutro") {
@@ -578,6 +617,137 @@ function renderPainelFinancas() {
     }
 }
 
+function renderPainelAtributos() {
+    const container = document.getElementById("tab-atributos");
+    if (!container) return;
+
+    const p = game.personagem;
+    container.innerHTML = "";
+
+    const grupos = [
+        {
+            titulo: "Atributos Base",
+            itens: [
+                ["Força", p.forca],
+                ["Vitalidade", p.vitalidade],
+                ["Agilidade", p.agilidade],
+                ["Carisma", p.carisma],
+                ["Resiliência", p.resiliencia],
+                ["Sabedoria", p.sabedoria],
+                ["Inteligência", p.inteligencia],
+                ["Aparência", p.aparencia]
+            ]
+        },
+        {
+            titulo: "Personalidade e Reputação",
+            itens: [
+                ["Ambição", p.ambicao],
+                ["Ética", p.etica],
+                ["Rebeldia", p.rebeldia],
+                ["Fama", p.fama],
+                ["Laço Familiar", p.relacionamentoPais]
+            ]
+        }
+    ];
+
+    for (const grupo of grupos) {
+        const card = document.createElement("div");
+        card.className = "panel-card";
+        card.innerHTML = `<div class="panel-card-header"><span>${grupo.titulo}</span></div>`;
+
+        for (const [nome, valor] of grupo.itens) {
+            const row = document.createElement("div");
+            row.className = "attr-row";
+            row.innerHTML = `<span>${nome}</span><strong>${valor}/100</strong>`;
+            card.appendChild(row);
+        }
+
+        container.appendChild(card);
+    }
+}
+
+export function renderListaSlots(container, slots, modo = "carregar") {
+    if (!container) return;
+    container.innerHTML = "";
+
+    for (const slot of slots) {
+        const card = document.createElement("div");
+        card.className = "slot-card";
+
+        const info = document.createElement("div");
+        info.className = "slot-info";
+
+        const dataFmt = slot.savedAt
+            ? new Date(slot.savedAt).toLocaleString("pt-BR", {
+                dateStyle: "short",
+                timeStyle: "short"
+            })
+            : "";
+
+        info.innerHTML = `
+            <span class="slot-title">${slot.label}</span>
+            <span class="slot-meta">
+                ${slot.ocupado
+                    ? `${slot.resumo.nome} · ${slot.resumo.idade} anos · R$ ${formatarMoeda(slot.resumo.patrimonio)} (${dataFmt})`
+                    : "Slot vazio"}
+            </span>
+        `;
+
+        const btns = document.createElement("div");
+        btns.className = "slot-buttons";
+
+        if (modo === "salvar" && slot.id !== "autosave") {
+            const btnSalvar = document.createElement("button");
+            btnSalvar.type = "button";
+            btnSalvar.className = "panel-action-btn";
+            btnSalvar.dataset.slotAction = "salvar";
+            btnSalvar.dataset.slotId = slot.id;
+            btnSalvar.textContent = slot.ocupado ? "Sobrescrever" : "Salvar Aqui";
+            btns.appendChild(btnSalvar);
+        }
+
+        if (slot.ocupado) {
+            const btnCarregar = document.createElement("button");
+            btnCarregar.type = "button";
+            btnCarregar.className = "panel-action-btn secondary";
+            btnCarregar.dataset.slotAction = "carregar";
+            btnCarregar.dataset.slotId = slot.id;
+            btnCarregar.textContent = "Carregar";
+            btns.appendChild(btnCarregar);
+
+            const btnApagar = document.createElement("button");
+            btnApagar.type = "button";
+            btnApagar.className = "panel-action-btn danger";
+            btnApagar.dataset.slotAction = "apagar";
+            btnApagar.dataset.slotId = slot.id;
+            btnApagar.textContent = "Apagar";
+            btns.appendChild(btnApagar);
+        }
+
+        card.appendChild(info);
+        card.appendChild(btns);
+        container.appendChild(card);
+    }
+}
+
+export function aplicarTema(tema) {
+    if (typeof document === "undefined") return;
+    const escuro = tema === "escuro";
+    document.body.classList.toggle("theme-dark", escuro);
+    const btn = document.getElementById("btn-toggle-tema");
+    if (btn) {
+        btn.textContent = escuro ? "☀️ Claro" : "🌙 Escuro";
+    }
+}
+
+export function atualizarBotaoSom(ativo) {
+    if (typeof document === "undefined") return;
+    const btn = document.getElementById("btn-toggle-som");
+    if (btn) {
+        btn.textContent = ativo ? "🔊 Som" : "🔇 Mudo";
+    }
+}
+
 export function exibirResumoDaVida() {
     const p = game.personagem;
     const patrimonioTotal = p.dinheiro + (p.investimentos?.rendaFixa ?? 0) + (p.investimentos?.acoes ?? 0);
@@ -607,6 +777,7 @@ export function exibirResumoDaVida() {
 
 export function mostrarTela(tela) {
     const telas = {
+        inicio: document.getElementById("home-screen"),
         criacao: document.getElementById("creation-screen"),
         jogo: document.getElementById("game-container"),
         gameover: document.getElementById("gameover-screen")
@@ -616,6 +787,11 @@ export function mostrarTela(tela) {
         if (!el) continue;
         el.classList.toggle("hidden", chave !== tela);
     }
+
+    const btnInicio = document.getElementById("btn-header-inicio");
+    const btnSalvar = document.getElementById("btn-header-salvar");
+    btnInicio?.classList.toggle("hidden", tela === "inicio");
+    btnSalvar?.classList.toggle("hidden", tela !== "jogo");
 }
 
 function formatarMoeda(valor) {
